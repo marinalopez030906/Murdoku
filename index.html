@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Murdoku">
+<style>html{color-scheme:dark;background:#11172e}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Murdoku</title>
+<meta name="claude:search" content="Juego de deducción tipo sudoku con asesinatos: coloca a cada sospechoso en el plano de una casa según las pistas y descubre quién estaba a solas con la víctima. Ocho niveles de dificultad, de 4x4 a 9x9, con ocho escenarios cada uno (mansión, hotel, tren, yate, teatro, museo, castillo y estación espacial). También conocido como Murdoku, sudoku de crímenes o puzle de detectives.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Oswald:wght@500;600;700&family=Special+Elite&display=swap">
+<style>
+/* Concepto: escritorio nocturno de comisaría. Fondo azul noche, el plano pastel de la casa como pieza central,
+   las pistas como fichas mecanografiadas y la cinta policial como separador. Una sola apariencia, a propósito. */
+:root {
+  --bg: #11172e;
+  --panel: #1b2447;
+  --panel-2: #243060;
+  --line: #36437a;
+  --text: #eaeefb;
+  --muted: #9ba7d1;
+  --coral: #ff6a55;
+  --tape: #f5c542;
+  --ink: #171c38;
+  --mint: #5fd3a2;
+  --card: #f1f4fb;
+  --wall: #171c38;
+  --display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  --type: 'Special Elite', 'Courier New', monospace;
+  --ui: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--ui);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-block: 0 48px;
+  background-image: radial-gradient(1200px 500px at 50% -120px, #1f2a5c 0%, transparent 70%);
+  background-repeat: no-repeat;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 3px solid var(--tape); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.boot { padding: 4rem 1rem; text-align: center; color: var(--muted); font-family: var(--type); }
+
+/* ---------- Portada ---------- */
+.hero { overflow: hidden; padding-top: 28px; }
+.tape {
+  background: var(--tape); color: var(--ink);
+  font: 700 .8rem/1 var(--display); letter-spacing: .3em; text-transform: uppercase; white-space: nowrap;
+  padding: .55rem 0; border-block: 2px solid var(--ink);
+  transform: rotate(-1.4deg); margin-inline: -6%;
+}
+.tape.b { transform: rotate(.9deg); margin-top: -2px; background: #e8b52e; }
+.hero-in { text-align: center; padding-block: 2.2rem 1.6rem; }
+.hero h1 {
+  font: 700 clamp(3.4rem, 14vw, 7.4rem)/.95 var(--display); letter-spacing: .07em; text-transform: uppercase;
+  color: var(--text); text-shadow: 4px 4px 0 var(--coral);
+}
+.hero p.sub { max-width: 34rem; margin: 1.1rem auto 0; color: var(--muted); font-size: 1.05rem; text-wrap: balance; }
+.chips { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: 1.4rem; }
+.chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: .4rem .95rem; font-size: .9rem; color: var(--muted); }
+.chip b { color: var(--text); font-family: var(--display); font-size: 1.05rem; letter-spacing: .03em; margin-left: .25rem; font-weight: 600; }
+
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-block: 1.4rem 0; }
+.rules summary { list-style: none; padding: .85rem 1.1rem; cursor: pointer; font-weight: 700; display: flex; justify-content: space-between; gap: 1rem; }
+.rules summary::-webkit-details-marker { display: none; }
+.rules summary::after { content: '+'; font-family: var(--display); font-size: 1.3rem; line-height: 1; color: var(--tape); }
+.rules[open] summary::after { content: '–'; }
+.rules ul { margin: 0; padding: 0 1.1rem 1.1rem 2.3rem; color: var(--muted); display: grid; gap: .45rem; }
+.rules li b { color: var(--text); }
+
+.sect-title { font: 600 1.05rem/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--tape); margin: 2.2rem 0 1rem; }
+.lvls { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 1rem; }
+.lvl { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; display: grid; grid-template-columns: 1fr 96px; gap: .35rem 1rem; transition: transform .15s, border-color .15s, background .15s; min-width: 0; }
+@media (hover: hover) { .lvl:hover, .case:hover { transform: translateY(-3px); border-color: var(--tape); background: var(--panel-2); } }
+.lvl .num { font: 600 .8rem/1 var(--display); letter-spacing: .24em; text-transform: uppercase; color: var(--coral); }
+.lvl h3 { font: 700 1.55rem/1.1 var(--display); letter-spacing: .03em; text-transform: uppercase; margin-top: .3rem; }
+.lvl .d { color: var(--muted); font-size: .88rem; margin-top: .35rem; }
+.lvl .info { grid-column: 1; min-width: 0; }
+.lvl .thumb { grid-column: 2; grid-row: 1 / span 2; width: 96px; height: 96px; align-self: start; border-radius: 6px; }
+.lvl .meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .6rem; font-size: .85rem; color: var(--muted); }
+.bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--ink); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--mint); }
+.stars { letter-spacing: .1em; color: #4a5688; }
+.stars .on { color: var(--tape); }
+.thumb { display: block; background: var(--wall); border: 2px solid var(--wall); }
+
+/* ---------- Nivel ---------- */
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-block: 1.1rem; }
+.back { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); font-weight: 500; padding: .35rem .7rem .35rem .5rem; border-radius: 8px; }
+.back:hover { color: var(--text); background: var(--panel); }
+.lvhead { padding-block: .4rem 0; }
+.lvhead .num { font: 600 .85rem/1 var(--display); letter-spacing: .26em; text-transform: uppercase; color: var(--coral); }
+.lvhead h1 { font: 700 clamp(2.4rem, 8vw, 4rem)/1 var(--display); text-transform: uppercase; letter-spacing: .04em; margin-top: .35rem; }
+.lvhead p { color: var(--muted); margin-top: .5rem; }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 1rem; margin-top: 1.6rem; }
+.case { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: .8rem; display: grid; gap: .7rem; transition: transform .15s, border-color .15s, background .15s; min-width: 0; }
+.case .thumb { width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; }
+.case h3 { font: 600 1.25rem/1.15 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+.case .tg { color: var(--muted); font-size: .85rem; }
+.case .st { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .85rem; color: var(--muted); }
+.case.done { border-color: #3b8f72; }
+.badge { font: 600 .72rem/1 var(--display); letter-spacing: .16em; text-transform: uppercase; padding: .3rem .5rem; border-radius: 5px; background: var(--ink); color: var(--muted); }
+.badge.ok { background: #1f4d3f; color: var(--mint); }
+.badge.wip { background: #4a3d12; color: var(--tape); }
+
+/* ---------- Juego ---------- */
+.gtop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; padding-block: 1rem .6rem; }
+.gnav { display: flex; align-items: center; gap: .35rem; font-family: var(--display); letter-spacing: .12em; text-transform: uppercase; font-size: .9rem; color: var(--muted); }
+.gnav a, .gnav span.off { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+.gnav span.off { opacity: .35; }
+.timer { font: 600 1.2rem/1 var(--display); letter-spacing: .1em; background: var(--ink); border: 1px solid var(--line); padding: .45rem .8rem; border-radius: 8px; min-width: 5.2rem; text-align: center; font-variant-numeric: tabular-nums; }
+.dossier { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.2rem; display: grid; gap: .3rem 1.4rem; grid-template-columns: minmax(0, 1fr); margin-bottom: 1.2rem; position: relative; }
+.dossier .exp { font: 600 .75rem/1 var(--display); letter-spacing: .26em; text-transform: uppercase; color: var(--coral); }
+.dossier h1 { font: 700 clamp(1.6rem, 5vw, 2.3rem)/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+.dossier .tg { color: var(--tape); font-family: var(--type); font-size: .95rem; }
+.dossier .story { color: var(--muted); max-width: 62ch; margin-top: .2rem; }
+.dossier .story b { color: var(--text); font-weight: 700; }
+.gamegrid { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+@media (max-width: 900px) { .gamegrid { grid-template-columns: minmax(0, 1fr); } }
+.boardcol { min-width: 0; }
+.board {
+  --rc: #fff;
+  container-type: inline-size;
+  width: 100%; aspect-ratio: 1 / 1;
+  display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr);
+  border: 4px solid var(--wall); border-radius: 10px; overflow: hidden; background: var(--wall);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .45), 0 0 0 1px var(--line);
+}
+.cell {
+  position: relative; background-color: var(--rc); min-width: 0; min-height: 0;
+  border-right: 1px solid rgba(23, 28, 56, .2); border-bottom: 1px solid rgba(23, 28, 56, .2);
+  -webkit-tap-highlight-color: transparent;
+}
+.cell.wr { border-right: 4px solid var(--wall); }
+.cell.wb { border-bottom: 4px solid var(--wall); }
+.cell.er { border-right: 0; }
+.cell.eb { border-bottom: 0; }
+.cell::before { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.pat1::before { background: repeating-linear-gradient(90deg, rgba(23, 28, 56, .07) 0 1px, transparent 1px 9px); }
+.pat2::before { background: conic-gradient(rgba(23, 28, 56, .07) 25%, transparent 0 50%, rgba(23, 28, 56, .07) 0 75%, transparent 0) 0 0 / 16px 16px; }
+.pat3::before { background: linear-gradient(rgba(23, 28, 56, .08) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, rgba(23, 28, 56, .08) 1px, transparent 1px) 0 0 / 12px 12px; }
+.cell.dim::after { content: ''; position: absolute; inset: 0; background: rgba(23, 28, 56, .2); pointer-events: none; z-index: 1; }
+.cell.conf { box-shadow: inset 0 0 0 3px var(--coral); z-index: 1; }
+.cell.bad { box-shadow: inset 0 0 0 3px #c4001d; background-image: repeating-linear-gradient(45deg, rgba(196, 0, 29, .25) 0 6px, transparent 6px 12px); }
+@media (hover: hover) { .cell:not(.vcell):hover { filter: brightness(1.07) saturate(1.1); } }
+.rlabel {
+  position: absolute; left: 3px; top: 2px; z-index: 2; pointer-events: none; white-space: nowrap;
+  font: 700 max(7px, calc(100cqw / var(--n) * .165)) / 1 var(--ui); text-transform: uppercase; letter-spacing: .05em;
+  color: var(--wall); opacity: .8; text-shadow: 0 0 3px var(--rc), 0 0 3px var(--rc);
+}
+.ico { position: absolute; inset: 0; margin: auto; width: 56%; height: 56%; color: var(--wall); opacity: .6; transition: transform .2s; pointer-events: none; }
+.hastok .ico { transform: translate(34%, 34%) scale(.5); opacity: .5; }
+.tok {
+  position: absolute; inset: 0; margin: auto; width: 72%; height: 72%; border-radius: 50%; z-index: 3;
+  background: var(--tc); color: var(--tf); display: grid; place-items: center;
+  font: 700 calc(100cqw / var(--n) * .34) / 1 var(--display); letter-spacing: 0;
+  border: 2px solid rgba(255, 255, 255, .9); box-shadow: 0 2px 0 rgba(0, 0, 0, .3), 0 0 0 1.5px var(--wall);
+  animation: pop .22s ease-out;
+}
+.cell.pulse .tok { animation: pulse .9s ease-in-out 2; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 50% { transform: scale(1.22); box-shadow: 0 0 0 6px rgba(255, 106, 85, .7); } }
+.notes { position: absolute; inset: 14% 8% 8% 8%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); pointer-events: none; z-index: 2; }
+.notes i { font: 700 calc(100cqw / var(--n) * .25) / 1 var(--display); font-style: normal; color: var(--tc); display: grid; place-items: center; -webkit-text-stroke: .4px var(--wall); }
+
+.tools { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; align-items: center; }
+.seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg button { padding: .5rem .85rem; border-radius: 7px; font-weight: 500; font-size: .92rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--tape); color: var(--ink); font-weight: 700; }
+.btn { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .95rem; font-weight: 500; font-size: .92rem; transition: background .15s, border-color .15s; }
+.btn:hover { background: var(--panel-2); border-color: var(--muted); }
+.btn.pri { background: var(--coral); border-color: var(--coral); color: var(--ink); font-weight: 700; }
+.btn.pri:hover { background: #ff8270; }
+.status { margin-left: auto; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+
+.side { display: grid; gap: 1.2rem; min-width: 0; }
+.side h2 { font: 600 .95rem/1 var(--display); letter-spacing: .22em; text-transform: uppercase; color: var(--tape); margin-bottom: .7rem; }
+.tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 158px), 1fr)); gap: .5rem; }
+.sus { display: flex; align-items: center; gap: .55rem; padding: .4rem .6rem .4rem .4rem; background: var(--panel); border: 2px solid var(--line); border-radius: 999px; text-align: left; transition: border-color .15s, background .15s, opacity .15s; min-width: 0; }
+.sus:hover { background: var(--panel-2); }
+.sus .tk { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 .95rem/1 var(--display); background: var(--tc); color: var(--tf); border: 2px solid rgba(255, 255, 255, .85); }
+.sus .sn2 { font-size: .86rem; line-height: 1.15; min-width: 0; overflow-wrap: anywhere; }
+.sus.placed { opacity: .55; }
+.sus.placed .sn2::after { content: ' ✓'; color: var(--mint); font-weight: 700; }
+.sus.sel { border-color: var(--tape); background: var(--panel-2); opacity: 1; box-shadow: 0 0 0 3px rgba(245, 197, 66, .25); }
+.clues { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.clue { display: block; width: 100%; text-align: left; background: var(--card); color: var(--ink); border-radius: 6px; padding: .6rem .8rem .6rem 2.3rem; position: relative; font: 400 .98rem/1.4 var(--type); box-shadow: 0 2px 0 rgba(0, 0, 0, .3); transition: opacity .15s, transform .1s; }
+.clue::before { content: ''; position: absolute; left: .75rem; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5); }
+.clue.hl { outline: 3px solid var(--coral); outline-offset: 1px; }
+.clue.done { opacity: .5; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.clue .sn::before { content: ''; display: inline-block; width: .62em; height: .62em; border-radius: 50%; background: var(--tc); margin-right: .3em; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); }
+.clue .sn { font-weight: 400; border-bottom: 1.5px solid var(--tc); }
+.clue em { font-style: normal; background: rgba(245, 197, 66, .45); padding: 0 .2em; border-radius: 2px; }
+.hint-line { color: var(--muted); font-size: .85rem; margin-top: .7rem; }
+
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: var(--text); color: var(--ink); padding: .65rem 1.1rem; border-radius: 10px; font-weight: 500; font-size: .92rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 60; max-width: min(92vw, 420px); text-align: center; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(8, 11, 26, .78); overflow-y: auto; }
+.mcard { position: relative; background: var(--panel); border: 2px solid var(--tape); border-radius: 18px; padding: 2.2rem 1.5rem 1.5rem; max-width: 440px; width: 100%; text-align: center; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); animation: rise .3s ease-out; }
+@keyframes rise { from { transform: translateY(24px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.rstamp { position: absolute; top: -18px; left: 50%; transform: translateX(-50%) rotate(-3deg); background: var(--coral); color: var(--ink); font: 700 1.05rem/1 var(--display); letter-spacing: .24em; text-transform: uppercase; padding: .55rem 1.1rem; border: 2px solid var(--ink); border-radius: 4px; white-space: nowrap; }
+.bigtok { width: 84px; height: 84px; border-radius: 50%; margin: .6rem auto 1rem; display: grid; place-items: center; font: 700 2.6rem/1 var(--display); background: var(--tc); color: var(--tf); border: 4px solid #fff; box-shadow: 0 6px 0 rgba(0, 0, 0, .3); }
+.mcard h2 { font: 700 1.7rem/1.15 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+.mcard p { color: var(--muted); margin-top: .5rem; }
+.mstats { display: flex; justify-content: center; gap: 1.4rem; flex-wrap: wrap; margin: 1.1rem 0; font-size: .9rem; color: var(--muted); }
+.mstats b { display: block; font: 600 1.4rem/1.2 var(--display); color: var(--text); letter-spacing: .05em; }
+.mstats .stars { font-size: 1.4rem; }
+.mbtns { display: grid; gap: .5rem; }
+.mbtns .btn { display: block; padding: .7rem 1rem; }
+
+
+.cell { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.cell.pressing { animation: hold .45s linear; }
+@keyframes hold { from { box-shadow: inset 0 0 0 0 var(--tape); } to { box-shadow: inset 0 0 0 6px var(--tape); } }
+.xmark { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; pointer-events: none; font: 700 calc(100cqw / var(--n) * .6) / 1 var(--display); color: rgba(23, 28, 56, .5); }
+.board.erasing .cell { cursor: crosshair; }
+.xmark.auto { color: rgba(23, 28, 56, .26); font-weight: 500; }
+.tok.vtok { border-radius: 22%; }
+.sus.victim { border-style: dashed; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn:disabled:hover { background: var(--panel); border-color: var(--line); }
+.hint-line { max-width: 62ch; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app"><p class="boot">Abriendo los expedientes…</p></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>const DATA = {"OBJECTS":{"sofa":["el","sofá"],"cama":["la","cama"],"mesa":["la","mesa"],"silla":["la","silla"],"planta":["la","planta"],"tv":["el","televisor"],"piano":["el","piano"],"chimenea":["la","chimenea"],"libreria":["la","estantería"],"banera":["la","bañera"],"escritorio":["el","escritorio"],"lampara":["la","lámpara"],"armario":["el","armario"],"barril":["el","barril"],"nevera":["la","nevera"],"espejo":["el","espejo"],"estatua":["la","estatua"],"reloj":["el","reloj"],"cofre":["el","cofre"],"telescopio":["el","telescopio"],"cuadro":["el","cuadro"],"maleta":["la","maleta"],"horno":["el","horno"]},"CHARS":[{"n":"Carmesí","t":"Dra.","f":1,"c":"#d9444f","fg":"#ffffff","i":"C"},{"n":"Olmo","t":"Sr.","f":0,"c":"#8c6a3f","fg":"#ffffff","i":"O"},{"n":"Jade","t":"Lady","f":1,"c":"#139a8e","fg":"#ffffff","i":"J"},{"n":"Azur","t":"Coronel","f":0,"c":"#2f7de1","fg":"#ffffff","i":"A"},{"n":"Topacio","t":"Srta.","f":1,"c":"#f0a030","fg":"#1b1f3a","i":"T"},{"n":"Índigo","t":"Prof.","f":0,"c":"#5a45c8","fg":"#ffffff","i":"I"},{"n":"Salvia","t":"Sra.","f":1,"c":"#a9c24f","fg":"#1b1f3a","i":"S"},{"n":"Lila","t":"Condesa","f":1,"c":"#c46bd6","fg":"#ffffff","i":"L"},{"n":"Ébano","t":"Sr.","f":0,"c":"#3d4152","fg":"#ffffff","i":"E"}],"LEVELS":[{"name":"Aprendiz","desc":"Tres sospechosos y la víctima, con pistas directas","n":4,"rooms":4},{"name":"Ayudante","desc":"Cuatro sospechosos y las primeras relaciones","n":5,"rooms":5},{"name":"Observador","desc":"Nuevas pistas de posición y soledad","n":5,"rooms":6},{"name":"Investigador","desc":"Casas más grandes y pistas variadas","n":6,"rooms":7},{"name":"Inspector","desc":"Menos pistas directas, más deducción","n":6,"rooms":7},{"name":"Detective","desc":"Seis sospechosos y pistas muy cruzadas","n":7,"rooms":8},{"name":"Comisario","desc":"Siete sospechosos, casi todo es relativo","n":8,"rooms":9},{"name":"Maestro","desc":"El caso definitivo: ocho sospechosos","n":9,"rooms":9}],"SCENARIOS":[{"id":"mansion","name":"Mansión Blackwood","tag":"Noche de tormenta","flavor":"Se fue la luz durante tres minutos. Cuando volvió, alguien ya no respiraba."},{"id":"hotel","name":"Gran Hotel Mirador","tag":"Temporada alta","flavor":"El hotel está completo y nadie quiere admitir que salió de su habitación."},{"id":"tren","name":"Expreso del Norte","tag":"Nieve y misterio","flavor":"El tren quedó atrapado por la nieve. El asesino no puede haber bajado."},{"id":"yate","name":"Yate La Sirena","tag":"En alta mar","flavor":"A tres millas de la costa no hay testigos ni coartadas fáciles."},{"id":"teatro","name":"Teatro Aurora","tag":"Función de estreno","flavor":"Cayó el telón y, con él, el protagonista. Esta vez no era parte del guion."},{"id":"museo","name":"Museo Arcano","tag":"Noche en el museo","flavor":"Las alarmas no sonaron. Solo faltaba una pieza: el director."},{"id":"castillo","name":"Castillo de Ravenna","tag":"Banquete medieval","flavor":"Entre copas, torres y pasadizos, el señor del castillo no llegó al postre."},{"id":"estacion","name":"Base Selene","tag":"Órbita lunar","flavor":"En una estación sellada, el culpable respira el mismo aire que tú."}],"PUZZLES":[[{"n":4,"rooms":[0,0,3,3,0,3,3,3,0,0,2,2,0,1,1,1],"rn":[["el","Comedor"],["la","Cocina"],["el","Estudio"],["el","Salón"]],"ob":[[7,"piano"],[9,"silla"],[13,"horno"],[10,"estatua"]],"ch":[7,0,1],"pos":[11,12,6,1],"k":1,"cl":[{"t":"col","s":3,"v":1},{"t":"near","s":2,"o":0},{"t":"room","s":2,"r":3},{"t":"room","s":3,"r":0},{"t":"near","s":0,"o":3}],"vn":{"n":"Lady Ysolde Crane","f":1},"tm":"00:20"},{"n":4,"rooms":[3,3,3,1,2,1,1,1,2,2,0,0,2,0,0,0],"rn":[["el","Restaurante"],["el","Salón de baile"],["la","Suite"],["la","Recepción"]],"ob":[[15,"silla"],[1,"planta"],[8,"tv"],[3,"lampara"]],"ch":[2,1,6],"pos":[4,11,2,13],"k":1,"cl":[{"t":"room","s":2,"r":3},{"t":"room","s":1,"r":0},{"t":"near","s":1,"o":0},{"t":"near","s":2,"o":1},{"t":"room","s":0,"r":2}],"vn":{"n":"Lord Alaric Vane","f":0},"tm":"01:35"},{"n":4,"rooms":[3,0,0,0,3,3,0,0,2,1,1,1,2,2,1,1],"rn":[["el","Vagón cama"],["el","Vagón restaurante"],["la","Locomotora"],["el","Vagón bar"]],"ob":[[8,"horno"],[2,"cama"],[9,"cuadro"],[0,"silla"]],"ch":[7,6,8],"pos":[1,10,12,7],"k":0,"cl":[{"t":"near","s":1,"o":2},{"t":"room","s":3,"r":0},{"t":"notroom","s":3,"r":3},{"t":"room","s":1,"r":1},{"t":"near","s":0,"o":1}],"vn":{"n":"Sr. Anselmo Ferrer","f":0},"tm":"21:15"},{"n":4,"rooms":[3,3,3,3,2,2,3,3,2,2,1,1,0,0,1,1],"rn":[["el","Bar"],["la","Sala de cine"],["la","Bodega"],["el","Puente"]],"ob":[[11,"lampara"],[9,"maleta"],[2,"reloj"],[12,"barril"]],"ch":[1,5,6],"pos":[1,15,4,10],"k":1,"cl":[{"t":"row","s":1,"v":3},{"t":"room","s":3,"r":1},{"t":"room","s":2,"r":2},{"t":"near","s":0,"o":2},{"t":"near","s":1,"o":0}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"21:15"},{"n":4,"rooms":[2,0,0,0,2,2,2,0,2,2,1,1,3,3,1,1],"rn":[["el","Patio de butacas"],["el","Taller de vestuario"],["el","Ático"],["la","Taquilla"]],"ob":[[7,"lampara"],[11,"escritorio"],[4,"maleta"],[13,"silla"]],"ch":[2,8,7],"pos":[1,15,4,10],"k":1,"cl":[{"t":"near","s":1,"o":1},{"t":"room","s":1,"r":1},{"t":"room","s":0,"r":0},{"t":"obj","s":2,"o":2},{"t":"col","s":3,"v":2}],"vn":{"n":"Don Ernesto Quiroga","f":0},"tm":"21:15"},{"n":4,"rooms":[0,1,1,1,0,0,1,2,3,1,1,2,3,3,2,2],"rn":[["el","Archivo"],["el","Taller de restauración"],["el","Almacén"],["la","Sala egipcia"]],"ob":[[12,"cofre"],[6,"escritorio"],[11,"barril"],[8,"cuadro"]],"ch":[5,7,2],"pos":[1,12,7,10],"k":0,"cl":[{"t":"near","s":1,"o":3},{"t":"notroom","s":2,"r":0},{"t":"row","s":3,"v":2},{"t":"room","s":0,"r":1},{"t":"near","s":3,"o":1}],"vn":{"n":"Lord Alaric Vane","f":0},"tm":"22:40"},{"n":4,"rooms":[3,3,2,2,3,3,2,1,0,0,1,1,0,0,1,1],"rn":[["el","Salón del trono"],["el","Gran salón"],["la","Cocina"],["la","Torre"]],"ob":[[1,"reloj"],[3,"mesa"],[13,"silla"],[11,"chimenea"]],"ch":[5,1,0],"pos":[8,1,7,14],"k":2,"cl":[{"t":"room","s":0,"r":0},{"t":"near","s":2,"o":3},{"t":"row","s":0,"v":2},{"t":"room","s":1,"r":3},{"t":"obj","s":1,"o":0}],"vn":{"n":"Lord Alaric Vane","f":0},"tm":"23:55"},{"n":4,"rooms":[1,1,1,0,2,1,0,0,2,2,2,2,3,3,3,3],"rn":[["el","Gimnasio"],["el","Laboratorio"],["la","Enfermería"],["el","Dormitorio común"]],"ob":[[6,"espejo"],[15,"armario"],[0,"escritorio"],[2,"nevera"]],"ch":[8,1,5],"pos":[12,5,11,2],"k":1,"cl":[{"t":"room","s":3,"r":1},{"t":"room","s":2,"r":2},{"t":"col","s":0,"v":0},{"t":"obj","s":3,"o":3},{"t":"room","s":0,"r":3}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"23:10"}],[{"n":5,"rooms":[1,1,0,0,0,1,4,4,4,4,3,3,4,4,4,3,2,2,4,2,3,2,2,2,2],"rn":[["el","Dormitorio"],["la","Bodega"],["el","Estudio"],["la","Cocina"],["el","Salón"]],"ob":[[3,"armario"],[20,"horno"],[23,"reloj"],[8,"piano"],[5,"barril"],[11,"mesa"]],"ch":[2,8,0,4],"pos":[9,1,10,17,23],"k":3,"cl":[{"t":"near","s":0,"o":3},{"t":"col","s":0,"v":4},{"t":"notroom","s":4,"r":4},{"t":"room","s":1,"r":1},{"t":"obj","s":4,"o":2},{"t":"near","s":2,"o":5},{"t":"notroom","s":0,"r":3},{"t":"notroom","s":1,"r":3},{"t":"notroom","s":0,"r":0}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"20:50"},{"n":5,"rooms":[0,0,1,1,1,0,0,0,2,1,3,2,2,2,2,3,3,3,4,4,3,3,3,4,4],"rn":[["el","Salón de baile"],["el","Restaurante"],["la","Azotea"],["la","Cocina"],["la","Recepción"]],"ob":[[15,"nevera"],[8,"planta"],[9,"cuadro"],[24,"escritorio"],[1,"piano"],[23,"reloj"]],"ch":[3,0,6,8],"pos":[16,0,13,24,7],"k":1,"cl":[{"t":"room","s":1,"r":0},{"t":"same","a":1,"b":4},{"t":"room","s":0,"r":3},{"t":"near","s":0,"o":0},{"t":"near","s":1,"o":4},{"t":"room","s":2,"r":2},{"t":"near","s":2,"o":1},{"t":"notroom","s":0,"r":0},{"t":"near","s":3,"o":5}],"vn":{"n":"Doña Valeria Montalbán","f":1},"tm":"22:40"},{"n":5,"rooms":[0,3,3,3,3,0,0,0,3,3,0,2,2,1,4,2,2,1,1,4,2,2,2,2,4],"rn":[["la","Locomotora"],["la","Sala de lectura"],["el","Vagón bar"],["el","Coche salón"],["el","Furgón"]],"ob":[[7,"horno"],[23,"espejo"],[2,"sofa"],[13,"lampara"],[14,"barril"],[4,"tv"]],"ch":[4,8,1,7],"pos":[9,12,21,15,3],"k":0,"cl":[{"t":"room","s":2,"r":2},{"t":"col","s":1,"v":2},{"t":"near","s":4,"o":5},{"t":"near","s":4,"o":2},{"t":"near","s":0,"o":5},{"t":"row","s":2,"v":4},{"t":"notroom","s":4,"r":1},{"t":"col","s":3,"v":0},{"t":"same","a":2,"b":3}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"23:10"},{"n":5,"rooms":[3,0,0,0,2,3,0,2,2,2,3,0,2,2,1,4,4,4,1,1,4,4,4,1,1],"rn":[["el","Camarote"],["la","Cubierta"],["la","Bodega"],["el","Puente"],["el","Solárium"]],"ob":[[16,"silla"],[3,"cama"],[13,"barril"],[10,"reloj"],[7,"cofre"],[11,"espejo"]],"ch":[1,5,3,7],"pos":[12,16,8,4,20],"k":1,"cl":[{"t":"notroom","s":4,"r":1},{"t":"same","a":0,"b":2},{"t":"notroom","s":0,"r":1},{"t":"notroom","s":3,"r":1},{"t":"room","s":3,"r":2},{"t":"room","s":1,"r":4},{"t":"near","s":0,"o":4},{"t":"row","s":2,"v":1},{"t":"obj","s":1,"o":0}],"vn":{"n":"Lord Alaric Vane","f":0},"tm":"22:05"},{"n":5,"rooms":[4,4,4,3,3,0,4,3,3,3,0,2,3,1,3,2,2,2,1,1,2,2,1,1,1],"rn":[["el","Escenario"],["el","Foyer"],["el","Taller de vestuario"],["el","Patio de butacas"],["el","Sótano"]],"ob":[[16,"armario"],[4,"silla"],[10,"cuadro"],[1,"barril"],[14,"sofa"],[6,"lampara"]],"ch":[1,8,0,6],"pos":[20,18,1,14,7],"k":3,"cl":[{"t":"notroom","s":1,"r":2},{"t":"obj","s":2,"o":3},{"t":"room","s":2,"r":4},{"t":"obj","s":3,"o":4},{"t":"room","s":4,"r":3},{"t":"col","s":1,"v":3},{"t":"same","a":3,"b":4},{"t":"row","s":0,"v":4},{"t":"room","s":0,"r":2}],"vn":{"n":"Capitán Augusto Salas","f":0},"tm":"22:40"},{"n":5,"rooms":[1,1,3,3,3,1,1,1,3,3,2,1,4,4,4,2,2,2,2,4,0,0,0,0,4],"rn":[["la","Tienda"],["el","Almacén"],["la","Galería"],["el","Taller de restauración"],["la","Sala egipcia"]],"ob":[[23,"maleta"],[9,"espejo"],[17,"cuadro"],[6,"barril"],[4,"escritorio"],[13,"estatua"]],"ch":[7,0,5,4],"pos":[18,21,7,14,0],"k":2,"cl":[{"t":"near","s":2,"o":3},{"t":"near","s":0,"o":2},{"t":"notroom","s":1,"r":1},{"t":"room","s":1,"r":0},{"t":"room","s":0,"r":2},{"t":"col","s":1,"v":1},{"t":"room","s":2,"r":1},{"t":"room","s":3,"r":4},{"t":"near","s":3,"o":5}],"vn":{"n":"Madame Odile Marchand","f":1},"tm":"23:55"},{"n":5,"rooms":[3,3,3,1,1,3,3,4,1,1,0,3,4,1,1,0,0,4,1,1,0,0,2,2,2],"rn":[["el","Jardín interior"],["el","Salón del trono"],["la","Torre"],["la","Biblioteca"],["la","Capilla"]],"ob":[[2,"silla"],[19,"cuadro"],[17,"estatua"],[23,"telescopio"],[1,"libreria"],[22,"escritorio"]],"ch":[0,2,6,1],"pos":[17,21,14,0,8],"k":2,"cl":[{"t":"near","s":3,"o":4},{"t":"col","s":3,"v":0},{"t":"room","s":0,"r":4},{"t":"diff","a":1,"b":3},{"t":"room","s":1,"r":0},{"t":"obj","s":0,"o":2},{"t":"notroom","s":3,"r":2},{"t":"notroom","s":0,"r":3},{"t":"near","s":2,"o":1}],"vn":{"n":"Sir Bertram Holloway","f":0},"tm":"23:55"},{"n":5,"rooms":[1,1,1,2,2,1,1,1,2,2,0,0,0,3,2,4,4,0,3,3,4,4,0,3,3],"rn":[["la","Enfermería"],["el","Laboratorio"],["el","Observatorio"],["el","Comedor"],["la","Esclusa"]],"ob":[[0,"escritorio"],[8,"reloj"],[23,"silla"],[11,"armario"],[15,"cofre"],[24,"nevera"]],"ch":[0,3,4,6],"pos":[21,4,17,8,10],"k":2,"cl":[{"t":"notroom","s":3,"r":3},{"t":"near","s":4,"o":3},{"t":"notroom","s":1,"r":0},{"t":"same","a":1,"b":3},{"t":"obj","s":3,"o":1},{"t":"room","s":0,"r":4},{"t":"notroom","s":0,"r":3},{"t":"notroom","s":1,"r":1},{"t":"row","s":2,"v":3}],"vn":{"n":"Madame Odile Marchand","f":1},"tm":"22:05"}],[{"n":5,"rooms":[2,2,2,5,3,1,1,5,5,3,1,5,5,3,3,0,4,4,4,4,0,4,4,4,4],"rn":[["el","Comedor"],["la","Cocina"],["el","Salón"],["el","Vestíbulo"],["el","Dormitorio"],["la","Bodega"]],"ob":[[15,"mesa"],[0,"piano"],[7,"barril"],[16,"espejo"],[10,"horno"],[17,"cama"]],"ch":[6,5,2,7],"pos":[12,18,0,6,24],"k":1,"cl":[{"t":"near","s":1,"o":5},{"t":"alone","s":2},{"t":"left","a":0,"b":1},{"t":"obj","s":2,"o":1},{"t":"count","r":2,"k":1},{"t":"near","s":0,"o":2},{"t":"left","a":1,"b":4},{"t":"room","s":0,"r":5}],"vn":{"n":"Sr. Anselmo Ferrer","f":0},"tm":"23:55"},{"n":5,"rooms":[4,4,0,0,0,4,0,0,0,0,4,4,5,5,5,3,4,1,5,5,3,1,1,2,2],"rn":[["la","Recepción"],["el","Bar"],["la","Cocina"],["el","Restaurante"],["el","Salón de baile"],["la","Suite"]],"ob":[[23,"mesa"],[12,"cama"],[9,"reloj"],[0,"lampara"],[22,"barril"],[20,"silla"]],"ch":[1,3,8,0],"pos":[19,0,21,7,13],"k":0,"cl":[{"t":"obj","s":1,"o":3},{"t":"notroom","s":3,"r":5},{"t":"room","s":3,"r":0},{"t":"left","a":2,"b":0},{"t":"near","s":2,"o":4},{"t":"above","a":3,"b":4},{"t":"room","s":0,"r":5},{"t":"near","s":4,"o":1}],"vn":{"n":"Sir Bertram Holloway","f":0},"tm":"23:55"},{"n":5,"rooms":[4,4,2,2,3,4,0,2,2,3,4,0,0,2,3,4,5,1,2,3,5,5,1,1,1],"rn":[["el","Vagón cama"],["la","Sala de lectura"],["el","Coche salón"],["la","Locomotora"],["el","Furgón"],["el","Vagón mirador"]],"ob":[[22,"escritorio"],[10,"cofre"],[16,"telescopio"],[13,"sofa"],[14,"reloj"],[11,"armario"]],"ch":[4,2,6,7],"pos":[3,14,7,20,16],"k":3,"cl":[{"t":"above","a":2,"b":1},{"t":"above","a":0,"b":2},{"t":"room","s":1,"r":3},{"t":"above","a":4,"b":3},{"t":"notroom","s":4,"r":0},{"t":"left","a":2,"b":0},{"t":"notroom","s":2,"r":4},{"t":"notroom","s":4,"r":2}],"vn":{"n":"Dra. Ingrid Falk","f":1},"tm":"21:15"},{"n":5,"rooms":[0,0,2,2,2,0,0,3,2,4,1,3,3,2,4,1,1,1,4,4,5,5,5,4,4],"rn":[["el","Puente"],["la","Bodega"],["la","Sala de máquinas"],["el","Solárium"],["el","Bar"],["la","Cocina"]],"ob":[[10,"cofre"],[7,"banera"],[24,"espejo"],[6,"escritorio"],[21,"horno"],[1,"telescopio"]],"ch":[6,2,0,5],"pos":[23,10,17,1,9],"k":0,"cl":[{"t":"left","a":3,"b":2},{"t":"obj","s":3,"o":5},{"t":"notroom","s":2,"r":3},{"t":"notroom","s":1,"r":2},{"t":"room","s":4,"r":4},{"t":"count","r":3,"k":0},{"t":"near","s":0,"o":2},{"t":"same","a":1,"b":2}],"vn":{"n":"Madame Odile Marchand","f":1},"tm":"00:20"},{"n":5,"rooms":[1,1,2,2,2,0,1,4,4,2,0,0,4,4,5,0,0,3,5,5,3,3,3,3,3],"rn":[["el","Palco"],["el","Sótano"],["el","Escenario"],["el","Ático"],["el","Camerino"],["el","Patio de butacas"]],"ob":[[9,"estatua"],[10,"sofa"],[20,"cofre"],[1,"lampara"],[12,"armario"],[14,"silla"]],"ch":[4,6,2,7],"pos":[23,11,2,9,15],"k":1,"cl":[{"t":"same","a":2,"b":3},{"t":"above","a":4,"b":0},{"t":"left","a":4,"b":1},{"t":"left","a":2,"b":0},{"t":"notroom","s":3,"r":3},{"t":"near","s":1,"o":1},{"t":"same","a":1,"b":4},{"t":"room","s":2,"r":2}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"20:50"},{"n":5,"rooms":[3,3,0,0,5,3,0,0,5,5,2,2,2,5,5,2,1,1,1,4,2,2,1,4,4],"rn":[["la","Sala de minerales"],["la","Tienda"],["el","Almacén"],["el","Planetario"],["la","Sala egipcia"],["el","Vestíbulo"]],"ob":[[19,"estatua"],[18,"mesa"],[21,"cofre"],[4,"reloj"],[5,"tv"],[22,"maleta"]],"ch":[8,0,3,5],"pos":[17,6,20,13,4],"k":3,"cl":[{"t":"notroom","s":2,"r":4},{"t":"near","s":0,"o":5},{"t":"room","s":1,"r":0},{"t":"room","s":4,"r":5},{"t":"obj","s":4,"o":3},{"t":"above","a":3,"b":0},{"t":"left","a":3,"b":4},{"t":"alone","s":2}],"vn":{"n":"Sir Bertram Holloway","f":0},"tm":"23:10"},{"n":5,"rooms":[2,2,0,0,0,2,3,0,0,0,3,3,3,5,0,4,1,1,5,5,4,1,1,5,5],"rn":[["la","Capilla"],["la","Torre"],["la","Alcoba"],["el","Jardín interior"],["la","Biblioteca"],["la","Mazmorra"]],"ob":[[22,"reloj"],[15,"escritorio"],[23,"lampara"],[11,"silla"],[0,"espejo"],[3,"cuadro"]],"ch":[0,7,6,3],"pos":[13,20,7,1,19],"k":0,"cl":[{"t":"room","s":1,"r":4},{"t":"notroom","s":0,"r":0},{"t":"room","s":2,"r":0},{"t":"same","a":0,"b":4},{"t":"above","a":3,"b":1},{"t":"left","a":0,"b":4},{"t":"near","s":1,"o":1},{"t":"above","a":3,"b":2}],"vn":{"n":"Capitán Augusto Salas","f":0},"tm":"22:05"},{"n":5,"rooms":[1,1,4,4,4,1,1,3,3,3,2,2,2,0,3,2,5,0,0,0,5,5,5,5,0],"rn":[["el","Puente"],["el","Hangar"],["el","Comedor"],["el","Invernadero"],["la","Esclusa"],["el","Observatorio"]],"ob":[[20,"silla"],[2,"armario"],[24,"escritorio"],[0,"cofre"],[8,"planta"],[3,"maleta"]],"ch":[2,3,1,8],"pos":[2,21,8,15,14],"k":2,"cl":[{"t":"room","s":4,"r":3},{"t":"obj","s":2,"o":4},{"t":"notroom","s":2,"r":4},{"t":"room","s":0,"r":4},{"t":"room","s":3,"r":2},{"t":"left","a":1,"b":2},{"t":"notroom","s":2,"r":5},{"t":"notroom","s":3,"r":5}],"vn":{"n":"Dra. Ingrid Falk","f":1},"tm":"22:40"}],[{"n":6,"rooms":[1,1,6,6,6,6,1,1,0,6,6,6,1,1,0,0,3,3,4,4,4,4,3,3,5,5,3,3,3,2,5,5,3,3,2,2],"rn":[["el","Vestíbulo"],["el","Invernadero"],["la","Bodega"],["el","Comedor"],["el","Salón"],["la","Cocina"],["la","Biblioteca"]],"ob":[[7,"lampara"],[11,"libreria"],[25,"horno"],[26,"cuadro"],[8,"reloj"],[19,"sofa"],[29,"barril"],[21,"piano"]],"ch":[3,7,1,6,5],"pos":[2,6,34,19,27,17],"k":4,"cl":[{"t":"above","a":0,"b":1},{"t":"left","a":2,"b":5},{"t":"left","a":1,"b":4},{"t":"above","a":5,"b":3},{"t":"above","a":5,"b":4},{"t":"above","a":3,"b":2},{"t":"diff","a":0,"b":1},{"t":"left","a":3,"b":2},{"t":"left","a":0,"b":4},{"t":"same","a":4,"b":5},{"t":"above","a":5,"b":2},{"t":"left","a":3,"b":4},{"t":"near","s":1,"o":0}],"vn":{"n":"Dra. Ingrid Falk","f":1},"tm":"00:20"},{"n":6,"rooms":[6,6,6,1,1,1,6,6,6,1,1,1,6,0,0,0,2,2,0,0,0,5,5,2,3,3,3,5,5,2,3,3,3,4,4,2],"rn":[["la","Azotea"],["el","Spa"],["el","Salón de baile"],["la","Recepción"],["el","Restaurante"],["la","Lavandería"],["la","Cocina"]],"ob":[[10,"planta"],[34,"silla"],[20,"telescopio"],[29,"piano"],[8,"mesa"],[21,"armario"],[11,"banera"],[16,"lampara"]],"ch":[1,4,0,7,8],"pos":[2,16,9,25,23,30],"k":3,"cl":[{"t":"above","a":4,"b":5},{"t":"room","s":4,"r":2},{"t":"notroom","s":4,"r":5},{"t":"left","a":5,"b":1},{"t":"obj","s":1,"o":7},{"t":"left","a":5,"b":3},{"t":"notroom","s":0,"r":0},{"t":"left","a":0,"b":1},{"t":"above","a":4,"b":3},{"t":"above","a":3,"b":5},{"t":"above","a":1,"b":3},{"t":"near","s":0,"o":4},{"t":"near","s":2,"o":0}],"vn":{"n":"Don Ernesto Quiroga","f":0},"tm":"22:40"},{"n":6,"rooms":[2,2,2,0,0,6,4,2,0,0,0,6,4,4,4,6,6,6,1,4,4,5,3,3,1,1,1,5,3,3,1,5,5,5,5,5],"rn":[["el","Vagón cama"],["el","Vagón mirador"],["la","Locomotora"],["el","Aseo"],["el","Furgón"],["la","Sala de lectura"],["el","Salón fumador"]],"ob":[[24,"telescopio"],[11,"cuadro"],[7,"barril"],[31,"escritorio"],[20,"maleta"],[10,"cama"],[29,"banera"],[19,"cofre"]],"ch":[8,2,7,0,6],"pos":[13,11,3,22,26,30],"k":4,"cl":[{"t":"notroom","s":5,"r":5},{"t":"above","a":2,"b":1},{"t":"notroom","s":3,"r":5},{"t":"above","a":1,"b":0},{"t":"above","a":4,"b":5},{"t":"near","s":0,"o":7},{"t":"diff","a":0,"b":1},{"t":"left","a":4,"b":2},{"t":"notroom","s":1,"r":2},{"t":"same","a":4,"b":5},{"t":"alone","s":3},{"t":"left","a":2,"b":1},{"t":"room","s":1,"r":6}],"vn":{"n":"Sr. Anselmo Ferrer","f":0},"tm":"22:05"},{"n":6,"rooms":[0,6,6,6,6,5,0,0,6,5,5,5,0,0,1,3,3,3,1,1,1,3,3,3,4,4,1,1,3,2,4,4,2,2,2,2],"rn":[["la","Bodega"],["el","Bar"],["el","Solárium"],["la","Cubierta"],["el","Camarote"],["la","Sala de cine"],["el","Puente"]],"ob":[[9,"tv"],[25,"armario"],[27,"espejo"],[4,"reloj"],[35,"banera"],[16,"barril"],[0,"maleta"],[32,"silla"]],"ch":[6,4,5,1,8],"pos":[33,26,22,0,11,13],"k":3,"cl":[{"t":"above","a":2,"b":0},{"t":"notroom","s":0,"r":3},{"t":"left","a":3,"b":2},{"t":"left","a":0,"b":2},{"t":"notroom","s":3,"r":2},{"t":"near","s":1,"o":2},{"t":"obj","s":3,"o":6},{"t":"notroom","s":2,"r":4},{"t":"room","s":5,"r":0},{"t":"left","a":2,"b":4},{"t":"room","s":4,"r":5},{"t":"notroom","s":4,"r":4},{"t":"notroom","s":4,"r":2}],"vn":{"n":"Sr. Anselmo Ferrer","f":0},"tm":"21:15"},{"n":6,"rooms":[5,5,5,2,2,4,5,5,5,2,4,4,3,5,2,2,0,4,3,1,1,1,0,0,3,3,1,6,0,0,3,3,1,6,6,6],"rn":[["la","Sala de ensayo"],["el","Palco"],["la","Taquilla"],["el","Sótano"],["el","Escenario"],["el","Taller de vestuario"],["el","Camerino"]],"ob":[[33,"silla"],[23,"piano"],[6,"maleta"],[5,"cuadro"],[12,"barril"],[21,"sofa"],[8,"armario"],[28,"espejo"]],"ch":[4,8,6,3,2],"pos":[3,20,16,11,24,31],"k":4,"cl":[{"t":"above","a":4,"b":5},{"t":"left","a":4,"b":5},{"t":"room","s":2,"r":0},{"t":"count","r":1,"k":1},{"t":"near","s":3,"o":3},{"t":"room","s":0,"r":2},{"t":"notroom","s":0,"r":5},{"t":"near","s":1,"o":5},{"t":"notroom","s":5,"r":0},{"t":"above","a":2,"b":1},{"t":"left","a":2,"b":3},{"t":"notroom","s":3,"r":5},{"t":"left","a":0,"b":3}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"22:40"},{"n":6,"rooms":[6,6,5,5,2,4,6,6,5,5,2,4,6,1,1,5,3,4,6,1,3,3,3,4,0,1,3,0,3,3,0,0,0,0,0,3],"rn":[["la","Tienda"],["el","Archivo"],["la","Sala de minerales"],["el","Planetario"],["el","Almacén"],["el","Vestíbulo"],["la","Galería"]],"ob":[[16,"telescopio"],[9,"estatua"],[32,"mesa"],[10,"cofre"],[18,"cuadro"],[13,"armario"],[11,"barril"],[4,"espejo"]],"ch":[5,0,2,6,1],"pos":[29,22,33,14,1,6],"k":4,"cl":[{"t":"notroom","s":3,"r":3},{"t":"same","a":4,"b":5},{"t":"count","r":3,"k":2},{"t":"left","a":2,"b":1},{"t":"left","a":1,"b":0},{"t":"left","a":5,"b":4},{"t":"above","a":0,"b":2},{"t":"left","a":3,"b":0},{"t":"near","s":3,"o":5},{"t":"above","a":4,"b":5},{"t":"alone","s":2},{"t":"above","a":3,"b":1},{"t":"room","s":4,"r":6}],"vn":{"n":"Sr. Anselmo Ferrer","f":0},"tm":"22:40"},{"n":6,"rooms":[4,4,4,0,0,0,4,4,4,4,1,1,5,5,4,4,2,1,5,3,6,6,2,1,5,3,6,6,2,1,3,3,6,2,2,2],"rn":[["la","Biblioteca"],["la","Torre"],["la","Mazmorra"],["el","Jardín interior"],["la","Armería"],["la","Alcoba"],["el","Salón del trono"]],"ob":[[28,"barril"],[12,"armario"],[26,"estatua"],[4,"silla"],[19,"planta"],[23,"escritorio"],[33,"lampara"],[17,"reloj"]],"ch":[6,5,2,4,7],"pos":[10,21,25,14,5,30],"k":2,"cl":[{"t":"left","a":3,"b":1},{"t":"left","a":5,"b":2},{"t":"left","a":3,"b":0},{"t":"above","a":2,"b":5},{"t":"left","a":0,"b":4},{"t":"count","r":2,"k":0},{"t":"diff","a":0,"b":5},{"t":"notroom","s":2,"r":2},{"t":"above","a":1,"b":2},{"t":"room","s":1,"r":6},{"t":"count","r":1,"k":1},{"t":"same","a":2,"b":5},{"t":"room","s":4,"r":0}],"vn":{"n":"Sr. Anselmo Ferrer","f":0},"tm":"01:35"},{"n":6,"rooms":[3,3,3,3,4,4,3,3,1,4,4,4,1,1,1,4,4,5,0,1,2,6,6,5,0,0,2,6,5,5,0,0,2,6,5,5],"rn":[["el","Puente"],["el","Laboratorio"],["el","Comedor"],["la","Enfermería"],["el","Dormitorio común"],["el","Gimnasio"],["el","Hangar"]],"ob":[[23,"espejo"],[14,"nevera"],[27,"cofre"],[20,"mesa"],[31,"reloj"],[4,"lampara"],[24,"tv"],[1,"armario"]],"ch":[6,5,0,4,2],"pos":[31,27,17,22,6,2],"k":4,"cl":[{"t":"count","r":0,"k":1},{"t":"diff","a":2,"b":3},{"t":"notroom","s":2,"r":1},{"t":"room","s":2,"r":5},{"t":"above","a":2,"b":0},{"t":"same","a":1,"b":3},{"t":"count","r":1,"k":0},{"t":"notroom","s":3,"r":0},{"t":"left","a":1,"b":3},{"t":"obj","s":0,"o":4},{"t":"notroom","s":5,"r":5},{"t":"left","a":4,"b":0},{"t":"count","r":4,"k":0}],"vn":{"n":"Sr. Anselmo Ferrer","f":0},"tm":"22:40"}],[{"n":6,"rooms":[0,0,0,0,4,4,0,0,0,1,4,4,3,0,1,1,2,2,3,1,1,6,6,2,3,3,3,6,5,2,3,3,3,5,5,5],"rn":[["el","Invernadero"],["el","Dormitorio"],["el","Salón"],["la","Cocina"],["el","Comedor"],["la","Biblioteca"],["el","Vestíbulo"]],"ob":[[35,"libreria"],[10,"mesa"],[14,"armario"],[6,"planta"],[29,"sofa"],[21,"espejo"],[32,"horno"],[4,"cuadro"]],"ch":[2,4,5,8,7],"pos":[35,4,8,25,15,18],"k":3,"cl":[{"t":"above","a":2,"b":4},{"t":"count","r":1,"k":1},{"t":"left","a":3,"b":2},{"t":"alone","s":1},{"t":"count","r":3,"k":2},{"t":"room","s":4,"r":1},{"t":"left","a":5,"b":3},{"t":"left","a":5,"b":2},{"t":"left","a":5,"b":1},{"t":"room","s":0,"r":5},{"t":"obj","s":1,"o":7}],"vn":{"n":"Doña Valeria Montalbán","f":1},"tm":"21:15"},{"n":6,"rooms":[1,1,1,1,2,2,1,1,4,4,2,2,1,3,4,4,0,2,3,3,4,4,0,0,3,3,3,0,0,5,6,6,6,6,0,5],"rn":[["el","Spa"],["la","Recepción"],["la","Lavandería"],["el","Salón de baile"],["el","Bar"],["la","Cocina"],["la","Azotea"]],"ob":[[35,"horno"],[22,"espejo"],[25,"piano"],[6,"planta"],[20,"barril"],[33,"silla"],[16,"banera"],[3,"reloj"]],"ch":[3,1,5,2,8],"pos":[24,4,13,35,20,9],"k":4,"cl":[{"t":"above","a":4,"b":3},{"t":"left","a":5,"b":1},{"t":"above","a":5,"b":0},{"t":"same","a":0,"b":2},{"t":"same","a":4,"b":5},{"t":"notroom","s":0,"r":6},{"t":"above","a":1,"b":5},{"t":"count","r":4,"k":2},{"t":"obj","s":4,"o":4},{"t":"above","a":4,"b":0},{"t":"obj","s":3,"o":0}],"vn":{"n":"Lady Ysolde Crane","f":1},"tm":"00:20"},{"n":6,"rooms":[1,1,1,1,3,3,1,2,2,3,3,3,1,4,2,2,2,6,4,4,2,2,5,6,4,4,0,5,5,6,0,0,0,0,5,6],"rn":[["la","Sala de lectura"],["el","Vagón cama"],["el","Vagón mirador"],["la","Locomotora"],["el","Salón fumador"],["el","Furgón"],["el","Coche salón"]],"ob":[[24,"sofa"],[26,"lampara"],[10,"reloj"],[15,"silla"],[29,"tv"],[22,"cofre"],[6,"cama"],[27,"barril"]],"ch":[1,2,6,0,8],"pos":[25,14,4,6,35,21],"k":1,"cl":[{"t":"left","a":3,"b":5},{"t":"room","s":4,"r":6},{"t":"above","a":3,"b":1},{"t":"near","s":0,"o":0},{"t":"above","a":2,"b":5},{"t":"above","a":5,"b":0},{"t":"alone","s":3},{"t":"near","s":1,"o":3},{"t":"obj","s":3,"o":6},{"t":"notroom","s":0,"r":5},{"t":"above","a":1,"b":5}],"vn":{"n":"Capitán Augusto Salas","f":0},"tm":"23:55"},{"n":6,"rooms":[1,1,4,4,4,6,1,1,1,1,4,6,1,2,1,1,4,3,2,2,0,0,0,3,2,2,0,5,5,5,2,0,0,5,5,5],"rn":[["la","Sala de máquinas"],["el","Solárium"],["el","Puente"],["la","Cocina"],["la","Bodega"],["la","Sala de cine"],["el","Bar"]],"ob":[[17,"nevera"],[30,"reloj"],[0,"silla"],[31,"barril"],[35,"lampara"],[3,"cofre"],[5,"espejo"],[6,"planta"]],"ch":[0,4,8,3,2],"pos":[26,19,5,16,9,30],"k":1,"cl":[{"t":"count","r":2,"k":2},{"t":"room","s":3,"r":4},{"t":"above","a":4,"b":3},{"t":"left","a":4,"b":3},{"t":"obj","s":5,"o":1},{"t":"notroom","s":0,"r":1},{"t":"room","s":0,"r":0},{"t":"count","r":1,"k":1},{"t":"notroom","s":0,"r":2},{"t":"alone","s":2},{"t":"above","a":1,"b":0}],"vn":{"n":"Capitán Augusto Salas","f":0},"tm":"20:50"},{"n":6,"rooms":[1,1,1,1,1,1,2,2,1,4,4,1,2,4,4,4,4,4,2,2,2,4,4,0,3,5,5,6,6,0,3,5,5,6,0,0],"rn":[["el","Escenario"],["el","Sótano"],["el","Taller de vestuario"],["la","Taquilla"],["el","Camerino"],["el","Ático"],["la","Sala de ensayo"]],"ob":[[26,"cofre"],[12,"escritorio"],[22,"armario"],[28,"piano"],[4,"lampara"],[29,"cuadro"],[24,"reloj"],[31,"maleta"]],"ch":[8,0,1,2,4],"pos":[26,4,35,15,18,7],"k":4,"cl":[{"t":"obj","s":1,"o":4},{"t":"same","a":4,"b":5},{"t":"left","a":4,"b":5},{"t":"count","r":4,"k":1},{"t":"notroom","s":5,"r":5},{"t":"count","r":6,"k":0},{"t":"near","s":2,"o":5},{"t":"above","a":5,"b":4},{"t":"notroom","s":3,"r":0},{"t":"left","a":5,"b":1},{"t":"above","a":3,"b":4}],"vn":{"n":"Capitán Augusto Salas","f":0},"tm":"20:50"},{"n":6,"rooms":[4,4,6,6,6,6,4,4,6,6,6,6,4,4,6,6,6,5,3,3,3,5,5,5,3,2,2,5,5,0,2,2,2,1,1,0],"rn":[["el","Taller de restauración"],["la","Galería"],["la","Tienda"],["el","Planetario"],["el","Almacén"],["la","Sala egipcia"],["el","Vestíbulo"]],"ob":[[35,"escritorio"],[33,"estatua"],[14,"reloj"],[25,"maleta"],[18,"silla"],[13,"cofre"],[27,"cuadro"],[29,"espejo"]],"ch":[2,5,4,3,0],"pos":[19,0,16,26,33,11],"k":2,"cl":[{"t":"diff","a":4,"b":5},{"t":"room","s":3,"r":2},{"t":"above","a":5,"b":3},{"t":"notroom","s":3,"r":0},{"t":"left","a":0,"b":3},{"t":"left","a":1,"b":0},{"t":"left","a":4,"b":2},{"t":"above","a":1,"b":2},{"t":"above","a":5,"b":2},{"t":"count","r":5,"k":0},{"t":"above","a":1,"b":5}],"vn":{"n":"Madame Odile Marchand","f":1},"tm":"01:35"},{"n":6,"rooms":[3,3,6,6,6,1,3,3,6,6,4,1,3,3,4,4,4,1,3,3,3,2,1,1,0,0,2,2,2,2,0,0,5,5,5,5],"rn":[["la","Biblioteca"],["la","Alcoba"],["el","Gran salón"],["la","Torre"],["el","Salón del trono"],["la","Armería"],["la","Cocina"]],"ob":[[19,"reloj"],[29,"silla"],[10,"cuadro"],[2,"barril"],[32,"armario"],[22,"espejo"],[24,"escritorio"],[3,"horno"]],"ch":[8,5,2,1,0],"pos":[32,28,5,13,9,18],"k":3,"cl":[{"t":"above","a":2,"b":5},{"t":"near","s":1,"o":1},{"t":"count","r":6,"k":1},{"t":"left","a":0,"b":4},{"t":"above","a":2,"b":4},{"t":"left","a":0,"b":2},{"t":"above","a":3,"b":0},{"t":"above","a":3,"b":5},{"t":"left","a":5,"b":3},{"t":"near","s":4,"o":7},{"t":"left","a":5,"b":0}],"vn":{"n":"Doña Valeria Montalbán","f":1},"tm":"01:35"},{"n":6,"rooms":[6,6,6,3,2,2,6,6,4,3,2,5,6,4,4,3,2,5,4,4,4,3,0,5,4,4,0,0,0,1,4,4,4,0,0,1],"rn":[["el","Invernadero"],["el","Laboratorio"],["el","Dormitorio común"],["el","Observatorio"],["el","Comedor"],["el","Gimnasio"],["el","Puente"]],"ob":[[25,"nevera"],[29,"escritorio"],[15,"reloj"],[27,"silla"],[11,"tv"],[4,"armario"],[22,"planta"],[19,"mesa"]],"ch":[8,2,5,3,4],"pos":[23,32,0,27,16,7],"k":2,"cl":[{"t":"above","a":0,"b":3},{"t":"left","a":2,"b":5},{"t":"count","r":0,"k":1},{"t":"above","a":2,"b":5},{"t":"left","a":1,"b":3},{"t":"above","a":5,"b":0},{"t":"above","a":5,"b":1},{"t":"left","a":2,"b":1},{"t":"left","a":4,"b":0},{"t":"same","a":2,"b":5},{"t":"obj","s":3,"o":3}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"22:05"}],[{"n":7,"rooms":[0,0,2,2,4,4,4,0,0,2,4,4,4,4,0,0,2,2,2,4,4,1,1,2,5,5,5,5,1,1,2,5,5,5,3,1,7,7,6,6,3,3,1,7,7,6,6,3,3],"rn":[["el","Invernadero"],["el","Comedor"],["la","Bodega"],["la","Cocina"],["la","Biblioteca"],["el","Dormitorio"],["el","Salón"],["el","Vestíbulo"]],"ob":[[44,"espejo"],[6,"lampara"],[17,"barril"],[25,"armario"],[46,"piano"],[7,"silla"],[34,"nevera"],[28,"cuadro"],[22,"mesa"],[47,"horno"]],"ch":[4,7,8,5,0,3],"pos":[37,26,13,15,32,45,0],"k":3,"cl":[{"t":"left","a":6,"b":3},{"t":"above","a":6,"b":5},{"t":"above","a":4,"b":5},{"t":"left","a":4,"b":1},{"t":"above","a":2,"b":3},{"t":"left","a":4,"b":2},{"t":"above","a":4,"b":0},{"t":"count","r":2,"k":0},{"t":"above","a":0,"b":5},{"t":"notroom","s":5,"r":7},{"t":"near","s":1,"o":3},{"t":"near","s":5,"o":4},{"t":"same","a":3,"b":6},{"t":"above","a":6,"b":2},{"t":"left","a":0,"b":4}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"22:40"},{"n":7,"rooms":[7,7,6,6,6,4,4,7,7,6,5,5,4,4,0,0,0,5,5,3,4,0,0,0,5,3,3,3,0,1,1,1,1,3,3,2,2,1,1,1,2,3,2,2,2,2,2,2,2],"rn":[["el","Restaurante"],["la","Suite"],["la","Recepción"],["el","Bar"],["la","Lavandería"],["la","Cocina"],["el","Salón de baile"],["la","Azotea"]],"ob":[[18,"mesa"],[8,"planta"],[26,"espejo"],[30,"tv"],[35,"reloj"],[3,"lampara"],[12,"silla"],[11,"horno"],[31,"armario"],[5,"maleta"]],"ch":[3,0,2,8,1,5],"pos":[43,23,33,11,20,3,35],"k":0,"cl":[{"t":"notroom","s":0,"r":0},{"t":"left","a":6,"b":1},{"t":"notroom","s":5,"r":4},{"t":"above","a":1,"b":0},{"t":"left","a":0,"b":1},{"t":"room","s":1,"r":0},{"t":"above","a":4,"b":0},{"t":"obj","s":6,"o":4},{"t":"room","s":3,"r":5},{"t":"notroom","s":5,"r":2},{"t":"room","s":2,"r":3},{"t":"alone","s":2},{"t":"left","a":3,"b":2},{"t":"obj","s":5,"o":5},{"t":"near","s":3,"o":0}],"vn":{"n":"Don Ernesto Quiroga","f":0},"tm":"23:10"},{"n":7,"rooms":[4,4,4,4,4,5,5,3,3,4,5,5,5,5,3,3,0,0,5,5,2,7,0,0,0,0,5,2,7,0,0,6,6,6,2,7,7,6,6,6,2,2,1,1,1,6,6,2,2],"rn":[["el","Vagón restaurante"],["el","Salón fumador"],["el","Vagón cama"],["la","Locomotora"],["la","Sala de lectura"],["el","Furgón"],["el","Vagón bar"],["el","Aseo"]],"ob":[[0,"libreria"],[48,"armario"],[25,"mesa"],[43,"sofa"],[5,"barril"],[8,"reloj"],[45,"espejo"],[40,"lampara"],[14,"horno"],[36,"banera"]],"ch":[5,6,2,4,8,1],"pos":[42,2,33,8,17,41,25],"k":4,"cl":[{"t":"alone","s":0},{"t":"alone","s":2},{"t":"near","s":0,"o":3},{"t":"left","a":3,"b":6},{"t":"left","a":6,"b":2},{"t":"obj","s":6,"o":2},{"t":"left","a":1,"b":4},{"t":"near","s":5,"o":1},{"t":"left","a":0,"b":1},{"t":"count","r":1,"k":1},{"t":"above","a":1,"b":0},{"t":"left","a":3,"b":1},{"t":"above","a":4,"b":6},{"t":"count","r":3,"k":1},{"t":"above","a":1,"b":3}],"vn":{"n":"Madame Odile Marchand","f":1},"tm":"23:55"},{"n":7,"rooms":[6,6,6,6,6,6,2,6,1,3,3,2,2,2,1,1,3,3,2,2,2,1,1,5,5,5,5,2,4,4,5,5,5,7,7,0,4,4,7,5,5,7,0,0,4,7,7,7,7],"rn":[["la","Sala de máquinas"],["el","Camarote"],["la","Cocina"],["el","Solárium"],["el","Bar"],["el","Puente"],["la","Sala de cine"],["la","Cubierta"]],"ob":[[18,"mesa"],[28,"silla"],[43,"reloj"],[21,"cama"],[3,"tv"],[46,"barril"],[4,"lampara"],[16,"planta"],[25,"telescopio"],[27,"horno"]],"ch":[6,2,8,7,1,3],"pos":[32,41,2,22,45,19,7],"k":2,"cl":[{"t":"count","r":3,"k":0},{"t":"above","a":2,"b":0},{"t":"above","a":5,"b":0},{"t":"count","r":2,"k":1},{"t":"left","a":5,"b":1},{"t":"near","s":2,"o":4},{"t":"near","s":4,"o":5},{"t":"room","s":3,"r":1},{"t":"count","r":6,"k":2},{"t":"alone","s":0},{"t":"near","s":0,"o":8},{"t":"left","a":6,"b":2},{"t":"left","a":2,"b":0},{"t":"count","r":7,"k":2},{"t":"above","a":3,"b":1}],"vn":{"n":"Capitán Augusto Salas","f":0},"tm":"22:40"},{"n":7,"rooms":[4,4,6,6,6,3,3,4,4,4,4,2,2,3,4,0,4,2,2,2,3,0,0,0,0,7,1,1,0,0,0,0,7,1,1,5,5,0,5,5,1,1,5,5,5,5,5,1,1],"rn":[["el","Ático"],["el","Foyer"],["la","Sala de ensayo"],["el","Palco"],["el","Sótano"],["el","Escenario"],["el","Patio de butacas"],["el","Taller de vestuario"]],"ob":[[25,"armario"],[14,"barril"],[20,"sofa"],[18,"espejo"],[47,"reloj"],[15,"cofre"],[4,"lampara"],[39,"cuadro"],[19,"tv"],[44,"estatua"]],"ch":[8,3,0,6,5,7],"pos":[17,29,9,0,27,46,40],"k":4,"cl":[{"t":"notalone","s":3},{"t":"diff","a":0,"b":3},{"t":"above","a":2,"b":0},{"t":"near","s":5,"o":7},{"t":"count","r":2,"k":1},{"t":"above","a":3,"b":1},{"t":"above","a":2,"b":1},{"t":"left","a":3,"b":1},{"t":"alone","s":5},{"t":"left","a":1,"b":2},{"t":"left","a":2,"b":5},{"t":"left","a":6,"b":4},{"t":"left","a":0,"b":5},{"t":"left","a":1,"b":0},{"t":"above","a":4,"b":1}],"vn":{"n":"Dra. Ingrid Falk","f":1},"tm":"23:55"},{"n":7,"rooms":[2,2,2,6,6,3,3,0,2,2,6,6,6,3,0,0,2,4,4,3,3,0,7,7,4,4,4,3,7,7,7,4,4,4,4,5,7,7,4,1,1,1,5,5,5,5,1,1,1],"rn":[["el","Taller de restauración"],["la","Tienda"],["el","Archivo"],["la","Galería"],["la","Sala de minerales"],["la","Cafetería"],["el","Planetario"],["el","Almacén"]],"ob":[[20,"cuadro"],[8,"escritorio"],[39,"reloj"],[44,"silla"],[14,"lampara"],[28,"maleta"],[4,"tv"],[9,"libreria"],[45,"mesa"],[37,"cofre"]],"ch":[3,6,4,7,1,0],"pos":[36,25,45,14,5,9,34],"k":1,"cl":[{"t":"diff","a":0,"b":2},{"t":"above","a":3,"b":1},{"t":"above","a":4,"b":0},{"t":"obj","s":5,"o":7},{"t":"count","r":3,"k":1},{"t":"room","s":3,"r":0},{"t":"above","a":5,"b":3},{"t":"diff","a":4,"b":6},{"t":"above","a":4,"b":3},{"t":"above","a":5,"b":1},{"t":"left","a":4,"b":6},{"t":"above","a":4,"b":5},{"t":"left","a":5,"b":2},{"t":"above","a":1,"b":0},{"t":"room","s":2,"r":5}],"vn":{"n":"Don Ernesto Quiroga","f":0},"tm":"22:40"},{"n":7,"rooms":[4,4,0,0,7,7,7,4,4,0,0,7,7,1,4,4,0,5,5,7,1,6,6,0,5,5,7,1,6,6,3,5,5,1,1,3,3,3,2,5,1,1,2,2,2,2,2,2,1],"rn":[["la","Torre"],["el","Jardín interior"],["el","Gran salón"],["la","Capilla"],["la","Mazmorra"],["la","Cocina"],["la","Armería"],["la","Biblioteca"]],"ob":[[16,"telescopio"],[4,"escritorio"],[21,"cofre"],[42,"mesa"],[36,"estatua"],[27,"planta"],[32,"horno"],[38,"silla"],[39,"barril"],[35,"lampara"]],"ch":[8,1,7,4,6,5],"pos":[2,35,18,43,26,13,31],"k":2,"cl":[{"t":"notalone","s":2},{"t":"left","a":0,"b":2},{"t":"left","a":1,"b":3},{"t":"alone","s":0},{"t":"room","s":1,"r":3},{"t":"above","a":2,"b":4},{"t":"above","a":5,"b":2},{"t":"left","a":3,"b":0},{"t":"left","a":2,"b":4},{"t":"notroom","s":6,"r":1},{"t":"room","s":0,"r":0},{"t":"room","s":4,"r":7},{"t":"above","a":2,"b":6},{"t":"count","r":7,"k":1},{"t":"near","s":6,"o":6}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"01:35"},{"n":7,"rooms":[3,3,3,0,0,7,7,3,3,3,0,0,6,7,3,3,3,1,0,6,2,3,3,3,1,0,6,2,3,3,3,1,6,6,2,4,4,5,5,5,5,2,4,4,5,5,5,5,2],"rn":[["el","Puente"],["la","Enfermería"],["el","Invernadero"],["el","Gimnasio"],["el","Comedor"],["el","Dormitorio común"],["el","Hangar"],["la","Esclusa"]],"ob":[[26,"cofre"],[37,"lampara"],[5,"armario"],[35,"silla"],[3,"tv"],[8,"espejo"],[11,"reloj"],[46,"cama"],[36,"mesa"],[20,"planta"]],"ch":[7,8,0,3,1,2],"pos":[30,14,40,3,27,43,11],"k":3,"cl":[{"t":"above","a":6,"b":1},{"t":"count","r":3,"k":2},{"t":"notroom","s":4,"r":7},{"t":"left","a":5,"b":4},{"t":"near","s":5,"o":8},{"t":"left","a":0,"b":3},{"t":"left","a":1,"b":5},{"t":"left","a":3,"b":6},{"t":"above","a":4,"b":0},{"t":"near","s":4,"o":9},{"t":"left","a":1,"b":4},{"t":"above","a":1,"b":4},{"t":"diff","a":2,"b":6},{"t":"above","a":3,"b":6},{"t":"left","a":1,"b":0}],"vn":{"n":"Dra. Ingrid Falk","f":1},"tm":"22:05"}],[{"n":8,"rooms":[8,6,6,1,1,1,1,7,8,6,6,7,7,7,7,7,8,8,6,7,7,3,3,7,8,8,6,7,7,3,3,3,8,5,5,3,3,3,3,0,2,5,5,5,5,4,3,0,2,2,5,4,4,4,0,0,2,2,4,4,4,0,0,0],"rn":[["el","Salón"],["el","Comedor"],["el","Invernadero"],["la","Cocina"],["la","Bodega"],["el","Estudio"],["el","Dormitorio"],["la","Biblioteca"],["el","Vestíbulo"]],"ob":[[9,"espejo"],[40,"silla"],[54,"sofa"],[43,"escritorio"],[52,"lampara"],[29,"horno"],[4,"cuadro"],[46,"nevera"],[39,"chimenea"],[17,"reloj"],[53,"cofre"],[10,"cama"]],"ch":[2,1,8,5,7,0,3],"pos":[10,7,21,49,32,62,43,28],"k":1,"cl":[{"t":"left","a":3,"b":6},{"t":"above","a":0,"b":7},{"t":"above","a":7,"b":3},{"t":"left","a":4,"b":0},{"t":"above","a":2,"b":7},{"t":"near","s":0,"o":0},{"t":"left","a":6,"b":7},{"t":"room","s":6,"r":5},{"t":"alone","s":5},{"t":"room","s":2,"r":3},{"t":"notroom","s":3,"r":4},{"t":"left","a":7,"b":2},{"t":"left","a":0,"b":6},{"t":"near","s":5,"o":2},{"t":"same","a":1,"b":7},{"t":"count","r":5,"k":1},{"t":"above","a":4,"b":3},{"t":"diff","a":4,"b":6}],"vn":{"n":"Don Ernesto Quiroga","f":0},"tm":"22:05"},{"n":8,"rooms":[3,6,6,2,2,1,1,4,3,6,6,2,2,1,1,4,6,6,6,2,8,0,1,4,5,5,5,8,8,0,1,4,5,5,5,8,8,0,0,0,7,7,7,7,8,0,0,0,7,7,7,7,8,0,0,0,7,7,7,8,8,0,0,0],"rn":[["la","Azotea"],["el","Spa"],["el","Restaurante"],["la","Suite"],["el","Bar"],["el","Salón de baile"],["la","Recepción"],["la","Cocina"],["la","Lavandería"]],"ob":[[38,"silla"],[14,"banera"],[18,"reloj"],[0,"cama"],[50,"horno"],[12,"cuadro"],[32,"lampara"],[31,"barril"],[6,"planta"],[28,"maleta"],[16,"escritorio"],[24,"piano"]],"ch":[6,1,7,8,4,5,3],"pos":[26,41,4,55,35,16,13,62],"k":3,"cl":[{"t":"left","a":1,"b":0},{"t":"above","a":0,"b":4},{"t":"above","a":5,"b":0},{"t":"notroom","s":1,"r":8},{"t":"left","a":4,"b":7},{"t":"alone","s":4},{"t":"above","a":0,"b":1},{"t":"above","a":1,"b":3},{"t":"near","s":6,"o":1},{"t":"notroom","s":4,"r":5},{"t":"notroom","s":1,"r":5},{"t":"left","a":7,"b":3},{"t":"above","a":2,"b":6},{"t":"left","a":5,"b":1},{"t":"above","a":3,"b":7},{"t":"left","a":4,"b":2},{"t":"count","r":6,"k":1},{"t":"left","a":6,"b":3}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"22:05"},{"n":8,"rooms":[0,0,0,3,2,2,2,2,0,0,3,3,2,2,1,1,0,0,3,3,3,1,1,1,0,6,6,6,7,7,7,1,5,5,6,6,8,8,8,1,5,5,6,8,8,4,8,1,5,4,8,8,8,4,8,8,4,4,4,4,4,4,8,8],"rn":[["la","Sala de lectura"],["el","Vagón mirador"],["el","Vagón restaurante"],["el","Vagón bar"],["la","Locomotora"],["el","Aseo"],["el","Salón fumador"],["el","Coche salón"],["el","Furgón"]],"ob":[[39,"silla"],[51,"barril"],[29,"piano"],[6,"cuadro"],[24,"lampara"],[33,"armario"],[53,"reloj"],[48,"banera"],[19,"espejo"],[30,"sofa"],[54,"maleta"],[0,"libreria"]],"ch":[0,1,3,2,5,6,4],"pos":[0,55,57,11,44,37,30,18],"k":3,"cl":[{"t":"above","a":6,"b":4},{"t":"left","a":7,"b":4},{"t":"near","s":6,"o":2},{"t":"same","a":3,"b":7},{"t":"above","a":1,"b":2},{"t":"count","r":7,"k":1},{"t":"left","a":7,"b":3},{"t":"left","a":2,"b":3},{"t":"near","s":3,"o":8},{"t":"diff","a":6,"b":7},{"t":"near","s":1,"o":10},{"t":"above","a":5,"b":1},{"t":"above","a":3,"b":7},{"t":"obj","s":0,"o":11},{"t":"same","a":4,"b":5},{"t":"left","a":4,"b":6},{"t":"notalone","s":1},{"t":"above","a":5,"b":4}],"vn":{"n":"Sir Bertram Holloway","f":0},"tm":"00:20"},{"n":8,"rooms":[1,1,1,1,4,4,5,5,1,1,1,4,4,4,5,5,1,1,1,2,4,4,5,5,3,3,3,2,4,5,5,5,3,3,3,2,2,2,0,0,3,8,8,8,7,7,0,0,6,6,8,7,7,7,0,0,6,8,8,7,7,7,0,0],"rn":[["la","Bodega"],["la","Cocina"],["el","Camarote"],["el","Bar"],["la","Cubierta"],["la","Sala de máquinas"],["el","Solárium"],["el","Puente"],["la","Sala de cine"]],"ob":[[57,"tv"],[62,"barril"],[59,"reloj"],[0,"horno"],[35,"armario"],[34,"silla"],[4,"telescopio"],[49,"planta"],[19,"cama"],[58,"sofa"],[54,"cofre"],[9,"mesa"]],"ch":[3,8,2,1,7,6,5],"pos":[7,18,30,57,45,32,11,52],"k":4,"cl":[{"t":"left","a":2,"b":0},{"t":"above","a":1,"b":2},{"t":"count","r":4,"k":1},{"t":"near","s":3,"o":9},{"t":"left","a":7,"b":4},{"t":"left","a":6,"b":4},{"t":"left","a":6,"b":7},{"t":"count","r":8,"k":1},{"t":"above","a":4,"b":7},{"t":"above","a":7,"b":3},{"t":"count","r":2,"k":0},{"t":"count","r":1,"k":1},{"t":"notroom","s":1,"r":4},{"t":"above","a":0,"b":1},{"t":"notalone","s":0},{"t":"above","a":6,"b":2},{"t":"room","s":2,"r":5},{"t":"left","a":5,"b":3}],"vn":{"n":"Sr. Anselmo Ferrer","f":0},"tm":"22:40"},{"n":8,"rooms":[5,3,3,3,3,7,8,8,5,5,3,7,7,7,7,8,5,3,3,4,7,6,8,8,1,1,1,4,7,6,6,8,1,1,1,4,7,6,6,6,0,0,4,4,4,2,6,6,0,0,0,0,0,2,2,2,0,0,0,0,0,2,2,2],"rn":[["la","Taquilla"],["el","Taller de vestuario"],["el","Foyer"],["el","Palco"],["el","Camerino"],["el","Escenario"],["la","Sala de ensayo"],["el","Ático"],["el","Sótano"]],"ob":[[8,"piano"],[60,"escritorio"],[2,"telescopio"],[12,"cofre"],[53,"planta"],[23,"barril"],[46,"espejo"],[42,"silla"],[0,"estatua"],[33,"armario"],[63,"reloj"],[4,"sofa"]],"ch":[2,5,6,3,0,8,1],"pos":[27,5,52,40,34,22,57,15],"k":5,"cl":[{"t":"left","a":0,"b":2},{"t":"notroom","s":1,"r":8},{"t":"above","a":5,"b":2},{"t":"above","a":1,"b":7},{"t":"near","s":4,"o":9},{"t":"alone","s":1},{"t":"count","r":0,"k":3},{"t":"above","a":2,"b":6},{"t":"diff","a":0,"b":2},{"t":"above","a":7,"b":0},{"t":"left","a":1,"b":7},{"t":"same","a":5,"b":7},{"t":"count","r":6,"k":0},{"t":"left","a":3,"b":6},{"t":"left","a":5,"b":7},{"t":"left","a":6,"b":4},{"t":"count","r":2,"k":0},{"t":"near","s":5,"o":5}],"vn":{"n":"Lord Alaric Vane","f":0},"tm":"20:50"},{"n":8,"rooms":[0,0,0,1,1,6,6,6,3,0,0,5,1,1,6,6,3,0,5,5,1,1,6,6,3,0,0,4,1,1,6,6,3,0,4,4,4,8,8,8,3,4,4,4,7,8,8,8,2,2,2,4,7,7,7,8,2,2,2,7,7,7,7,8],"rn":[["la","Tienda"],["el","Vestíbulo"],["el","Planetario"],["la","Sala de minerales"],["la","Galería"],["la","Sala egipcia"],["el","Taller de restauración"],["la","Cafetería"],["el","Almacén"]],"ob":[[9,"reloj"],[54,"horno"],[23,"lampara"],[36,"cuadro"],[45,"barril"],[29,"estatua"],[18,"cofre"],[56,"telescopio"],[5,"espejo"],[52,"mesa"],[0,"maleta"],[4,"planta"]],"ch":[0,5,7,6,4,8,1],"pos":[29,47,51,58,6,32,17,12],"k":0,"cl":[{"t":"left","a":3,"b":1},{"t":"left","a":2,"b":7},{"t":"above","a":6,"b":0},{"t":"same","a":0,"b":7},{"t":"above","a":4,"b":3},{"t":"above","a":5,"b":1},{"t":"count","r":2,"k":1},{"t":"count","r":5,"k":0},{"t":"above","a":2,"b":3},{"t":"notroom","s":6,"r":3},{"t":"notroom","s":3,"r":7},{"t":"left","a":7,"b":4},{"t":"count","r":6,"k":1},{"t":"left","a":6,"b":3},{"t":"above","a":1,"b":2},{"t":"near","s":4,"o":8},{"t":"near","s":7,"o":11},{"t":"above","a":7,"b":2}],"vn":{"n":"Lady Ysolde Crane","f":1},"tm":"00:20"},{"n":8,"rooms":[2,2,4,6,6,6,5,5,2,8,4,6,6,6,5,5,8,8,4,4,6,6,5,5,3,3,3,3,0,0,0,5,3,3,3,0,0,0,0,5,7,3,0,0,0,0,0,5,7,7,7,1,1,0,5,5,7,7,1,1,1,1,5,5],"rn":[["la","Biblioteca"],["el","Gran salón"],["la","Cocina"],["la","Torre"],["la","Mazmorra"],["el","Salón del trono"],["la","Capilla"],["el","Jardín interior"],["la","Alcoba"]],"ob":[[42,"libreria"],[21,"estatua"],[51,"silla"],[26,"telescopio"],[1,"mesa"],[14,"cuadro"],[17,"armario"],[10,"barril"],[33,"escritorio"],[13,"lampara"],[57,"planta"],[8,"horno"]],"ch":[8,4,5,6,2,7,3],"pos":[5,38,47,17,59,24,10,52],"k":4,"cl":[{"t":"above","a":0,"b":6},{"t":"diff","a":5,"b":6},{"t":"above","a":5,"b":1},{"t":"left","a":0,"b":1},{"t":"left","a":3,"b":4},{"t":"count","r":6,"k":1},{"t":"above","a":7,"b":4},{"t":"left","a":7,"b":0},{"t":"room","s":1,"r":0},{"t":"left","a":5,"b":3},{"t":"left","a":6,"b":0},{"t":"above","a":3,"b":1},{"t":"near","s":7,"o":2},{"t":"diff","a":1,"b":2},{"t":"count","r":2,"k":0},{"t":"above","a":1,"b":2},{"t":"above","a":6,"b":4},{"t":"obj","s":3,"o":6}],"vn":{"n":"Sra. Clementina Ruiz","f":1},"tm":"20:50"},{"n":8,"rooms":[5,5,5,2,8,8,8,8,5,5,3,2,2,6,6,8,5,3,3,2,2,6,7,8,5,3,3,3,2,2,7,8,5,3,3,3,0,0,7,7,1,1,3,0,0,0,7,7,1,1,4,4,0,0,7,7,1,1,4,4,4,4,7,7],"rn":[["el","Observatorio"],["el","Hangar"],["el","Gimnasio"],["el","Dormitorio común"],["el","Puente"],["la","Enfermería"],["el","Comedor"],["la","Esclusa"],["el","Invernadero"]],"ob":[[19,"silla"],[37,"reloj"],[9,"espejo"],[41,"cofre"],[17,"cama"],[47,"maleta"],[60,"tv"],[13,"mesa"],[0,"armario"],[6,"planta"],[50,"escritorio"],[57,"barril"]],"ch":[5,8,7,2,4,3,0],"pos":[27,22,58,41,53,4,8,39],"k":1,"cl":[{"t":"above","a":7,"b":3},{"t":"notroom","s":3,"r":2},{"t":"notroom","s":3,"r":3},{"t":"near","s":6,"o":8},{"t":"left","a":3,"b":0},{"t":"above","a":1,"b":0},{"t":"left","a":0,"b":5},{"t":"diff","a":5,"b":7},{"t":"above","a":3,"b":4},{"t":"left","a":2,"b":0},{"t":"above","a":3,"b":2},{"t":"above","a":5,"b":6},{"t":"left","a":5,"b":4},{"t":"alone","s":6},{"t":"room","s":1,"r":7},{"t":"above","a":4,"b":2},{"t":"left","a":2,"b":4},{"t":"above","a":6,"b":0}],"vn":{"n":"Don Ernesto Quiroga","f":0},"tm":"01:35"}],[{"n":9,"rooms":[5,1,1,1,2,2,2,2,2,5,1,1,1,2,2,2,6,6,5,5,1,1,1,2,2,2,6,5,5,1,4,4,2,2,2,6,3,3,4,4,4,6,6,6,6,3,7,7,4,4,4,6,6,0,3,3,7,7,4,8,6,0,0,3,7,7,8,8,8,0,0,0,3,3,7,7,8,8,8,0,0],"rn":[["la","Bodega"],["el","Invernadero"],["el","Comedor"],["la","Cocina"],["la","Biblioteca"],["el","Estudio"],["el","Salón"],["el","Dormitorio"],["el","Vestíbulo"]],"ob":[[47,"espejo"],[37,"mesa"],[12,"silla"],[66,"estatua"],[16,"sofa"],[30,"escritorio"],[71,"barril"],[70,"cofre"],[56,"cama"],[1,"lampara"],[72,"horno"],[28,"reloj"],[52,"chimenea"],[48,"libreria"]],"ch":[0,3,6,5,2,8,1,4],"pos":[76,47,3,64,32,17,60,36,25],"k":4,"cl":[{"t":"notroom","s":6,"r":8},{"t":"room","s":7,"r":3},{"t":"above","a":7,"b":3},{"t":"same","a":1,"b":3},{"t":"left","a":3,"b":1},{"t":"near","s":5,"o":4},{"t":"left","a":0,"b":6},{"t":"above","a":8,"b":4},{"t":"above","a":4,"b":0},{"t":"notalone","s":3},{"t":"notalone","s":1},{"t":"count","r":0,"k":0},{"t":"notroom","s":3,"r":8},{"t":"count","r":8,"k":1},{"t":"count","r":5,"k":0},{"t":"left","a":4,"b":8},{"t":"above","a":7,"b":6},{"t":"count","r":1,"k":1},{"t":"above","a":2,"b":5},{"t":"obj","s":1,"o":0}],"vn":{"n":"Sir Bertram Holloway","f":0},"tm":"01:35"},{"n":9,"rooms":[6,6,6,6,6,3,0,0,0,6,6,3,3,3,3,0,0,0,5,6,3,3,3,1,0,0,0,5,5,3,1,3,1,4,7,7,5,5,1,1,1,1,4,4,7,5,5,1,1,1,4,4,4,7,5,2,2,2,2,4,4,7,7,5,2,2,2,2,8,8,7,7,2,2,2,2,8,8,8,8,7],"rn":[["la","Azotea"],["el","Spa"],["el","Restaurante"],["la","Cocina"],["la","Suite"],["el","Salón de baile"],["la","Lavandería"],["el","Bar"],["la","Recepción"]],"ob":[[33,"cama"],[29,"mesa"],[77,"planta"],[56,"silla"],[34,"espejo"],[0,"maleta"],[17,"telescopio"],[2,"armario"],[40,"banera"],[22,"nevera"],[45,"lampara"],[68,"reloj"],[43,"tv"],[76,"escritorio"]],"ch":[6,0,8,3,1,7,5,2],"pos":[24,29,46,44,0,66,77,58,16],"k":0,"cl":[{"t":"left","a":5,"b":7},{"t":"count","r":3,"k":1},{"t":"obj","s":6,"o":2},{"t":"left","a":4,"b":6},{"t":"diff","a":0,"b":2},{"t":"near","s":2,"o":10},{"t":"obj","s":1,"o":1},{"t":"notroom","s":0,"r":6},{"t":"above","a":8,"b":0},{"t":"room","s":3,"r":7},{"t":"same","a":5,"b":7},{"t":"above","a":4,"b":0},{"t":"near","s":8,"o":6},{"t":"left","a":4,"b":2},{"t":"above","a":5,"b":6},{"t":"above","a":7,"b":5},{"t":"notroom","s":8,"r":4},{"t":"above","a":4,"b":1},{"t":"left","a":1,"b":0},{"t":"above","a":8,"b":3}],"vn":{"n":"Sr. Anselmo Ferrer","f":0},"tm":"20:50"},{"n":9,"rooms":[1,1,1,4,4,4,4,4,4,1,1,8,8,6,4,6,6,6,1,1,8,8,6,6,6,3,3,8,8,8,7,6,3,3,3,3,8,8,8,7,7,7,5,3,5,2,8,2,7,7,5,5,5,5,2,2,2,2,7,7,7,5,5,0,0,0,2,7,7,5,5,5,0,0,0,2,2,2,5,5,5],"rn":[["el","Vagón restaurante"],["el","Aseo"],["la","Locomotora"],["el","Coche salón"],["el","Furgón"],["el","Vagón cama"],["la","Sala de lectura"],["el","Vagón mirador"],["el","Salón fumador"]],"ob":[[74,"cuadro"],[18,"banera"],[36,"sofa"],[33,"tv"],[56,"reloj"],[7,"barril"],[24,"lampara"],[44,"cama"],[30,"planta"],[17,"escritorio"],[32,"piano"],[64,"mesa"],[10,"espejo"],[14,"cofre"]],"ch":[0,2,6,3,8,1,4,5],"pos":[34,49,11,0,62,37,24,66,77],"k":7,"cl":[{"t":"left","a":5,"b":0},{"t":"above","a":0,"b":5},{"t":"room","s":8,"r":2},{"t":"near","s":5,"o":2},{"t":"room","s":1,"r":7},{"t":"above","a":1,"b":4},{"t":"above","a":2,"b":6},{"t":"left","a":7,"b":8},{"t":"left","a":2,"b":1},{"t":"count","r":1,"k":1},{"t":"diff","a":5,"b":6},{"t":"left","a":8,"b":6},{"t":"near","s":0,"o":3},{"t":"diff","a":1,"b":5},{"t":"notalone","s":2},{"t":"above","a":3,"b":2},{"t":"left","a":6,"b":4},{"t":"above","a":4,"b":7},{"t":"count","r":8,"k":2},{"t":"left","a":1,"b":0}],"vn":{"n":"Sir Bertram Holloway","f":0},"tm":"22:05"},{"n":9,"rooms":[4,4,4,4,4,4,5,5,5,4,4,4,3,3,3,5,5,5,2,4,8,3,5,5,5,5,5,2,4,8,3,3,5,5,5,5,2,2,8,3,6,6,5,5,5,1,2,8,3,3,6,6,6,0,1,1,8,8,3,6,6,6,0,1,1,1,7,7,7,7,0,0,1,1,7,7,7,7,0,0,0],"rn":[["el","Camarote"],["el","Bar"],["la","Sala de máquinas"],["la","Bodega"],["el","Puente"],["la","Sala de cine"],["la","Cubierta"],["el","Solárium"],["la","Cocina"]],"ob":[[63,"espejo"],[18,"barril"],[20,"mesa"],[6,"tv"],[0,"reloj"],[68,"banera"],[24,"sofa"],[53,"cama"],[29,"horno"],[60,"silla"],[10,"escritorio"],[14,"maleta"],[27,"cofre"],[19,"telescopio"]],"ch":[2,1,8,5,3,6,0,4],"pos":[55,21,33,76,44,7,9,50,65],"k":0,"cl":[{"t":"same","a":2,"b":4},{"t":"above","a":7,"b":3},{"t":"count","r":8,"k":0},{"t":"near","s":2,"o":6},{"t":"above","a":2,"b":7},{"t":"near","s":6,"o":4},{"t":"notroom","s":1,"r":5},{"t":"alone","s":6},{"t":"alone","s":3},{"t":"above","a":0,"b":3},{"t":"notroom","s":1,"r":6},{"t":"near","s":5,"o":3},{"t":"above","a":0,"b":8},{"t":"count","r":0,"k":0},{"t":"left","a":6,"b":1},{"t":"above","a":1,"b":2},{"t":"left","a":3,"b":7},{"t":"above","a":6,"b":8},{"t":"notroom","s":7,"r":5},{"t":"diff","a":4,"b":8}],"vn":{"n":"Sr. Anselmo Ferrer","f":0},"tm":"22:40"},{"n":9,"rooms":[1,1,1,1,1,1,1,1,5,1,1,1,1,1,0,0,5,5,7,7,7,1,0,0,0,0,5,7,7,7,7,8,8,0,5,5,7,7,7,7,8,3,3,3,3,6,7,7,8,8,4,3,3,3,6,6,8,8,8,4,4,3,3,6,6,2,2,2,4,3,3,3,6,6,6,2,4,4,4,4,4],"rn":[["el","Camerino"],["el","Escenario"],["la","Sala de ensayo"],["el","Ático"],["el","Palco"],["el","Sótano"],["el","Patio de butacas"],["el","Taller de vestuario"],["el","Foyer"]],"ob":[[67,"espejo"],[28,"escritorio"],[50,"sofa"],[31,"planta"],[44,"reloj"],[34,"barril"],[72,"lampara"],[9,"piano"],[62,"cofre"],[0,"cuadro"],[78,"telescopio"],[37,"armario"],[66,"tv"],[64,"silla"]],"ch":[2,7,6,4,5,0,1,3],"pos":[17,40,2,79,32,24,45,66,55],"k":6,"cl":[{"t":"notroom","s":0,"r":1},{"t":"near","s":3,"o":10},{"t":"left","a":6,"b":5},{"t":"near","s":4,"o":3},{"t":"above","a":0,"b":5},{"t":"near","s":1,"o":3},{"t":"left","a":2,"b":1},{"t":"count","r":0,"k":1},{"t":"above","a":4,"b":7},{"t":"left","a":6,"b":8},{"t":"near","s":7,"o":0},{"t":"count","r":4,"k":1},{"t":"notroom","s":2,"r":7},{"t":"left","a":5,"b":0},{"t":"notalone","s":4},{"t":"count","r":2,"k":1},{"t":"above","a":4,"b":1},{"t":"above","a":2,"b":0},{"t":"left","a":7,"b":5},{"t":"left","a":8,"b":5}],"vn":{"n":"Lord Alaric Vane","f":0},"tm":"00:20"},{"n":9,"rooms":[0,1,5,5,5,5,5,5,3,0,1,1,1,5,5,3,5,3,0,0,1,5,5,3,3,3,3,0,1,1,1,3,3,3,3,3,0,1,1,6,8,8,8,8,8,0,2,2,6,7,7,7,7,8,2,2,2,6,7,7,7,7,7,2,2,6,6,6,4,4,4,7,2,2,6,6,6,6,4,4,4],"rn":[["el","Almacén"],["el","Taller de restauración"],["la","Sala egipcia"],["el","Archivo"],["la","Galería"],["la","Tienda"],["la","Cafetería"],["el","Planetario"],["la","Sala de minerales"]],"ob":[[1,"escritorio"],[69,"cuadro"],[59,"tv"],[18,"barril"],[66,"horno"],[22,"mesa"],[42,"cofre"],[4,"maleta"],[44,"espejo"],[39,"silla"],[58,"telescopio"],[20,"lampara"],[35,"libreria"],[79,"estatua"]],"ch":[8,5,2,3,7,4,0,6],"pos":[14,36,57,33,70,49,73,26,2],"k":0,"cl":[{"t":"above","a":3,"b":5},{"t":"notalone","s":3},{"t":"left","a":3,"b":4},{"t":"near","s":7,"o":12},{"t":"count","r":0,"k":1},{"t":"left","a":6,"b":2},{"t":"count","r":1,"k":0},{"t":"diff","a":7,"b":8},{"t":"near","s":4,"o":13},{"t":"above","a":5,"b":4},{"t":"diff","a":3,"b":8},{"t":"left","a":2,"b":0},{"t":"diff","a":1,"b":3},{"t":"above","a":4,"b":6},{"t":"above","a":2,"b":6},{"t":"above","a":8,"b":1},{"t":"near","s":2,"o":4},{"t":"above","a":8,"b":5},{"t":"above","a":7,"b":5},{"t":"near","s":5,"o":10}],"vn":{"n":"Sir Bertram Holloway","f":0},"tm":"22:05"},{"n":9,"rooms":[7,7,7,1,1,1,5,0,0,7,7,1,1,1,5,5,0,0,7,7,1,1,5,5,5,0,0,7,7,5,5,5,5,0,0,0,7,7,2,2,2,2,4,4,3,2,2,2,2,8,2,4,4,3,2,2,2,2,8,8,4,4,8,2,2,6,6,6,8,8,8,8,2,2,6,6,6,6,6,6,6],"rn":[["la","Armería"],["la","Mazmorra"],["la","Torre"],["el","Gran salón"],["la","Cocina"],["el","Salón del trono"],["la","Capilla"],["la","Biblioteca"],["la","Alcoba"]],"ob":[[51,"mesa"],[32,"cuadro"],[26,"armario"],[53,"silla"],[21,"lampara"],[28,"escritorio"],[64,"telescopio"],[65,"estatua"],[71,"cama"],[61,"horno"],[12,"barril"],[44,"chimenea"],[58,"espejo"],[55,"reloj"]],"ch":[7,4,1,2,8,6,3,0],"pos":[74,18,42,66,59,1,31,17,52],"k":2,"cl":[{"t":"above","a":7,"b":1},{"t":"left","a":1,"b":5},{"t":"notalone","s":2},{"t":"left","a":0,"b":3},{"t":"near","s":0,"o":7},{"t":"left","a":8,"b":7},{"t":"count","r":4,"k":2},{"t":"above","a":1,"b":6},{"t":"near","s":6,"o":1},{"t":"left","a":3,"b":4},{"t":"above","a":2,"b":8},{"t":"left","a":1,"b":4},{"t":"same","a":0,"b":3},{"t":"above","a":7,"b":6},{"t":"count","r":2,"k":0},{"t":"near","s":2,"o":0},{"t":"same","a":1,"b":5},{"t":"above","a":5,"b":7},{"t":"above","a":4,"b":0},{"t":"notroom","s":5,"r":6}],"vn":{"n":"Doña Valeria Montalbán","f":1},"tm":"22:40"},{"n":9,"rooms":[0,0,0,1,1,1,1,7,7,0,6,6,1,1,1,1,7,7,6,6,8,1,1,1,1,7,7,6,8,8,8,8,1,7,7,7,4,4,4,5,8,8,5,7,7,4,3,3,5,5,5,5,7,7,2,3,3,3,5,2,5,5,7,2,2,2,5,5,2,5,5,7,2,2,2,2,2,2,2,5,7],"rn":[["el","Gimnasio"],["el","Laboratorio"],["el","Puente"],["el","Observatorio"],["el","Comedor"],["el","Hangar"],["la","Enfermería"],["la","Esclusa"],["el","Dormitorio común"]],"ob":[[11,"espejo"],[32,"lampara"],[20,"armario"],[9,"silla"],[16,"maleta"],[46,"reloj"],[37,"mesa"],[59,"tv"],[74,"escritorio"],[55,"telescopio"],[66,"barril"],[24,"nevera"],[8,"cofre"],[28,"cama"]],"ch":[5,1,7,8,6,2,0,4],"pos":[37,52,75,11,8,32,54,69,22],"k":5,"cl":[{"t":"left","a":3,"b":1},{"t":"left","a":2,"b":8},{"t":"left","a":5,"b":7},{"t":"above","a":5,"b":0},{"t":"count","r":5,"k":1},{"t":"room","s":7,"r":5},{"t":"diff","a":1,"b":5},{"t":"obj","s":4,"o":12},{"t":"left","a":8,"b":4},{"t":"count","r":3,"k":0},{"t":"left","a":3,"b":2},{"t":"left","a":0,"b":3},{"t":"left","a":6,"b":3},{"t":"above","a":6,"b":7},{"t":"notroom","s":4,"r":8},{"t":"above","a":3,"b":5},{"t":"alone","s":0},{"t":"left","a":6,"b":0},{"t":"left","a":6,"b":5},{"t":"left","a":6,"b":2},{"t":"count","r":0,"k":0},{"t":"above","a":1,"b":7},{"t":"notroom","s":3,"r":8},{"t":"left","a":8,"b":5},{"t":"above","a":5,"b":1},{"t":"above","a":8,"b":6},{"t":"above","a":8,"b":2},{"t":"left","a":2,"b":4}],"vn":{"n":"Capitán Augusto Salas","f":0},"tm":"23:55"}]]};</script>
+<script>
+(function () {
+  'use strict';
+  var CH = DATA.CHARS, LV = DATA.LEVELS, SC = DATA.SCENARIOS, OB = DATA.OBJECTS, PZ = DATA.PUZZLES;
+  var $app = document.getElementById('app');
+  var ROOMC = ['#f6d2c3', '#cde8d1', '#f5e6a6', '#c9def3', '#e3ccee', '#f3c9da', '#c8e8e4', '#e5dbbf', '#d7e4af'];
+  var ICON_ATTR = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+  var ICONS = {
+    sofa: '<path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M2 13a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v5H2z"/><path d="M5 18v2M19 18v2"/>',
+    cama: '<path d="M3 18V6M3 14h18v4M21 18v-4a3 3 0 0 0-3-3h-8v3"/><circle cx="7" cy="11" r="1.6"/>',
+    mesa: '<rect x="3" y="8" width="18" height="3" rx="1"/><path d="M6 11v9M18 11v9"/>',
+    silla: '<path d="M7 3v10h10"/><path d="M7 13v8M17 13v8M7 8h5"/>',
+    planta: '<path d="M12 21v-9"/><path d="M12 12c-4 0-6-3-6-6 4 0 6 2 6 6zM12 14c4 0 6-3 6-6-4 0-6 2-6 6z"/><path d="M8 21h8l-1-4H9z"/>',
+    tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4M9 2l3 3 3-3"/>',
+    piano: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 17v-5M11 17v-5M15 17v-5M19 17v-5M5 17v3M19 20v-3"/>',
+    chimenea: '<path d="M3 20h18M5 20V8h14v12"/><path d="M9 20v-6a3 3 0 0 1 6 0v6"/><path d="M12 18c-1-1-1-2 0-3 1 1 1 2 0 3z"/>',
+    libreria: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16M8 3v6M13 9v6M10 15v6"/>',
+    banera: '<path d="M3 12h18v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0M7 19l-1 2M17 19l1 2"/>',
+    escritorio: '<rect x="2" y="9" width="20" height="3"/><path d="M4 12v8M20 12v8M10 12v5h6v-5M6 9V5h5v4"/>',
+    lampara: '<path d="M8 4h8l3 8H5z"/><path d="M12 12v8M8 20h8"/>',
+    armario: '<rect x="4" y="3" width="16" height="17" rx="1"/><path d="M12 3v17M9 11v2M15 11v2M6 20v2M18 20v2"/>',
+    barril: '<path d="M7 3h10c2 3 2 15 0 18H7C5 18 5 6 7 3z"/><path d="M6 8h12M6 16h12"/>',
+    nevera: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M6 10h12M9 5v2M9 13v3"/>',
+    espejo: '<ellipse cx="12" cy="10" rx="6" ry="8"/><path d="M12 18v4M8 22h8M9 7l2-2"/>',
+    estatua: '<circle cx="12" cy="6" r="3"/><path d="M8 21v-5c0-3 2-5 4-5s4 2 4 5v5M6 21h12"/>',
+    reloj: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
+    cofre: '<path d="M4 10a8 8 0 0 1 16 0v10H4z"/><path d="M4 12h16M12 11v4"/>',
+    telescopio: '<path d="M4 13l12-7 2 4-12 7z"/><path d="M11 17l-2 5M11 17l3 5M16 6l3-1"/>',
+    cuadro: '<rect x="3" y="4" width="18" height="15" rx="1"/><path d="M6 16l4-5 3 3 2-2 3 4"/><circle cx="16" cy="8" r="1.4"/>',
+    maleta: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',
+    horno: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><circle cx="7" cy="6" r=".8"/><circle cx="11" cy="6" r=".8"/><rect x="6" y="12" width="12" height="6" rx="1"/>'
+  };
+
+  /* ---------- Guardado ---------- */
+  var KEY = 'murdoku-v2';
+  function load() {
+    try { var j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.done && j.wip) return j; } catch (e) { }
+    return { done: {}, wip: {} };
+  }
+  var store = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } }
+
+  /* ---------- Utilidades ---------- */
+  var G = null, timerId = null, toastT = null;
+  function pad(x) { return (x < 10 ? '0' : '') + x; }
+  function fmt(s) { s = Math.floor(s); return pad(Math.floor(s / 60)) + ':' + pad(s % 60); }
+  function cid(L, S) { return L + '-' + S; }
+  function rcolor(rm, S) { return ROOMC[(rm + S) % ROOMC.length]; }
+  function starsHTML(k) {
+    var h = '';
+    for (var i = 0; i < 3; i++) h += '<span class="' + (i < k ? 'on' : '') + '">★</span>';
+    return '<span class="stars" aria-label="' + k + ' de 3 estrellas">' + h + '</span>';
+  }
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+  function icon(key) { return '<svg class="ico" ' + ICON_ATTR + ' aria-hidden="true">' + ICONS[key] + '</svg>'; }
+
+  function thumb(p, S) {
+    var n = p.n, s = 120 / n, h = '<svg class="thumb" viewBox="0 0 120 120" aria-hidden="true">', c, r, k;
+    for (c = 0; c < n * n; c++) {
+      r = (c / n) | 0; k = c % n;
+      h += '<rect x="' + (k * s) + '" y="' + (r * s) + '" width="' + (s + .3) + '" height="' + (s + .3) + '" fill="' + rcolor(p.rooms[c], S) + '"/>';
+    }
+    h += '<g stroke="#171c38" stroke-width="2.4" stroke-linecap="square">';
+    for (c = 0; c < n * n; c++) {
+      r = (c / n) | 0; k = c % n;
+      if (k < n - 1 && p.rooms[c] !== p.rooms[c + 1]) h += '<line x1="' + ((k + 1) * s) + '" y1="' + (r * s) + '" x2="' + ((k + 1) * s) + '" y2="' + ((r + 1) * s) + '"/>';
+      if (r < n - 1 && p.rooms[c] !== p.rooms[c + n]) h += '<line x1="' + (k * s) + '" y1="' + ((r + 1) * s) + '" x2="' + ((k + 1) * s) + '" y2="' + ((r + 1) * s) + '"/>';
+    }
+    h += '</g>';
+    return h + '</svg>';
+  }
+
+  /* ---------- Vistas ---------- */
+  function tapeHTML(cls) {
+    var t = '', i; for (i = 0; i < 14; i++) t += 'Escena del crimen · No pasar · ';
+    return '<div class="tape ' + (cls || '') + '" aria-hidden="true">' + t + '</div>';
+  }
+  function rulesHTML(open) {
+    return '<details class="rules"' + (open ? ' open' : '') + '><summary>Cómo se juega</summary><ul>' +
+      '<li><b>Una persona por fila y por columna.</b> Hay que colocar a todos los sospechosos y también a la víctima, de la que no sabes nada de antemano.</li>' +
+      '<li><b>El asesino estaba a solas con la víctima.</b> En la habitación de la víctima solo hay dos personas: ella y el asesino.</li>' +
+      '<li><b>Todas las pistas son ciertas.</b> Las habitaciones son las zonas de color con muro grueso. «Junto a» un objeto es la casilla contigua (arriba, abajo, izquierda o derecha) y además dentro de la misma habitación que el objeto.</li>' +
+      '<li><b>Anotar.</b> Elige un personaje y toca casillas: se apunta su inicial en pequeño. Mantén pulsada una casilla (o clic derecho) para colocarlo de forma definitiva: sus anotaciones en otras casillas se borran solas.</li>' +
+      '<li><b>Descartar ×.</b> Marca casillas donde no puede estar nadie, valga para todos los personajes. Al colocar a alguien, el resto de su fila y de su columna se descartan solas (en gris claro) y vuelven a quedar libres si lo mueves o lo borras.</li>' +
+      '<li><b>Borrar, Borrar todo y Deshacer.</b> Borrar vacía las casillas que toques. Deshacer revierte el último movimiento (también con Ctrl+Z).</li>' +
+      '</ul></details>';
+  }
+
+  function viewHome() {
+    var solved = 0, stars = 0, total = LV.length * SC.length;
+    Object.keys(store.done).forEach(function (k) { solved++; stars += store.done[k].s; });
+    var cards = LV.map(function (lv, L) {
+      var d = 0;
+      for (var S = 0; S < SC.length; S++) if (store.done[cid(L, S)]) d++;
+      return '<a class="lvl" href="#nivel-' + (L + 1) + '">' +
+        '<div class="info"><div class="num">Nivel ' + (L + 1) + '</div><h3>' + lv.name + '</h3><p class="d">' + lv.desc + '</p></div>' +
+        thumb(PZ[L][0], 0) +
+        '<div class="meta"><span>' + lv.n + '×' + lv.n + ' · ' + lv.rooms + ' habitaciones</span><span>' + d + '/' + SC.length + ' casos</span></div>' +
+        '<div class="bar" role="img" aria-label="' + d + ' de ' + SC.length + ' casos resueltos"><i style="width:' + (d / SC.length * 100) + '%"></i></div></a>';
+    }).join('');
+    $app.innerHTML =
+      '<div class="hero">' + tapeHTML() + tapeHTML('b') +
+      '<div class="wrap hero-in"><h1>Murdoku</h1>' +
+      '<p class="sub">Coloca a cada sospechoso en el plano, sigue las pistas y descubre quién estaba a solas con la víctima.</p>' +
+      '<div class="chips"><span class="chip">Casos resueltos<b>' + solved + '/' + total + '</b></span><span class="chip">Estrellas<b>' + stars + '/' + (total * 3) + '</b></span></div></div></div>' +
+      '<div class="wrap">' + rulesHTML(solved === 0) +
+      '<h2 class="sect-title">Elige un nivel</h2><div class="lvls">' + cards + '</div></div>';
+  }
+
+  function viewLevel(L) {
+    var lv = LV[L];
+    var cards = SC.map(function (sc, S) {
+      var r = store.done[cid(L, S)], w = store.wip[cid(L, S)];
+      var badge = r ? '<span class="badge ok">Resuelto</span>' : (w ? '<span class="badge wip">En curso</span>' : '<span class="badge">Nuevo</span>');
+      var right = r ? starsHTML(r.s) + '<span>' + fmt(r.t) + '</span>' : '<span>' + (lv.n - 1) + ' sospechosos</span>';
+      return '<a class="case' + (r ? ' done' : '') + '" href="#caso-' + (L + 1) + '-' + (S + 1) + '">' +
+        thumb(PZ[L][S], S) +
+        '<div><h3>' + sc.name + '</h3><p class="tg">' + sc.tag + '</p></div>' +
+        '<div class="st">' + badge + '<span style="display:flex;gap:.6rem;align-items:center">' + right + '</span></div></a>';
+    }).join('');
+    $app.innerHTML =
+      '<div class="wrap"><div class="top"><a class="back" href="#inicio">← Todos los niveles</a></div>' +
+      '<div class="lvhead"><div class="num">Nivel ' + (L + 1) + ' de ' + LV.length + '</div><h1>' + lv.name + '</h1>' +
+      '<p>' + lv.desc + ' · tablero de ' + lv.n + '×' + lv.n + ' con ' + lv.rooms + ' habitaciones.</p></div>' +
+      '<div class="cases">' + cards + '</div></div>';
+  }
+
+  /* ---------- Juego ---------- */
+  var VCOL = { c: '#b3122b', fg: '#ffffff', i: 'V' };
+  function person(s) { return s === G.p.n - 1 ? VCOL : CH[G.p.ch[s]]; }
+  function pfull(s) { return s === G.p.n - 1 ? G.p.vn.n + ' (víctima)' : CH[G.p.ch[s]].t + ' ' + CH[G.p.ch[s]].n; }
+
+  function labelCells(p) {
+    var n = p.n, best = {}, c, k, rm, run, b;
+    for (c = 0; c < n * n; c++) {
+      k = c % n; rm = p.rooms[c];
+      if (k > 0 && p.rooms[c - 1] === rm) continue;
+      run = 1; while (k + run < n && p.rooms[c + run] === rm) run++;
+      b = best[rm];
+      if (!b || run > b.run) best[rm] = { c: c, run: run };
+    }
+    var out = {}; for (var key in best) out[best[key].c] = +key;
+    return out;
+  }
+  function elapsed() { return G.solved ? G.frozen : G.base + (Date.now() - G.t0) / 1000; }
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  function startTimer() {
+    stopTimer();
+    timerId = setInterval(function () {
+      var el = document.getElementById('timer');
+      if (el && G && !G.solved) el.textContent = fmt(elapsed());
+    }, 1000);
+  }
+  function persist() {
+    if (!G || G.solved) return;
+    store.wip[cid(G.L, G.S)] = { pl: G.placed, no: G.notes, xs: G.xs, tk: G.ticks, el: elapsed(), h: G.hints };
+    save();
+  }
+
+  function sname(s) { return '<b class="sn" style="--tc:' + person(s).c + '">' + pfull(s) + '</b>'; }
+  function rp(r) { var x = G.p.rn[r]; return '<em>' + x[0] + ' ' + x[1].toLowerCase() + '</em>'; }
+  function oo(o) { return OB[G.p.ob[o][1]]; }
+  function deO(x) { return x[0] === 'el' ? 'del ' + x[1] : 'de ' + x[0] + ' ' + x[1]; }
+  function aO(x) { return x[0] === 'el' ? 'al ' + x[1] : 'a ' + x[0] + ' ' + x[1]; }
+  function clueText(cl) {
+    switch (cl.t) {
+      case 'room': return sname(cl.s) + ' estaba en ' + rp(cl.r) + '.';
+      case 'notroom': return sname(cl.s) + ' no estaba en ' + rp(cl.r) + '.';
+      case 'obj': return sname(cl.s) + ' estaba en la casilla ' + deO(oo(cl.o)) + '.';
+      case 'near': return sname(cl.s) + ' estaba junto ' + aO(oo(cl.o)) + '.';
+      case 'same': return sname(cl.a) + ' y ' + sname(cl.b) + ' estaban en la misma habitación.';
+      case 'diff': return sname(cl.a) + ' y ' + sname(cl.b) + ' estaban en habitaciones distintas.';
+      case 'left': return sname(cl.a) + ' estaba más a la izquierda que ' + sname(cl.b) + '.';
+      case 'above': return sname(cl.a) + ' estaba más arriba que ' + sname(cl.b) + '.';
+      case 'alone': return sname(cl.s) + ' estaba a solas en su habitación.';
+      case 'notalone': return sname(cl.s) + ' no estaba a solas: había alguien más en su habitación.';
+      case 'count':
+        if (cl.k === 0) return 'No había nadie en ' + rp(cl.r) + '.';
+        if (cl.k === 1) return 'En ' + rp(cl.r) + ' había una sola persona.';
+        return 'En ' + rp(cl.r) + ' había ' + cl.k + ' personas.';
+      case 'row': return sname(cl.s) + ' estaba en la fila ' + (cl.v + 1) + ' (contando desde arriba).';
+      case 'col': return sname(cl.s) + ' estaba en la columna ' + (cl.v + 1) + ' (contando desde la izquierda).';
+    }
+    return '';
+  }
+  function involves(cl, s) { return cl.s === s || cl.a === s || cl.b === s; }
+
+  function conflicts() {
+    var n = G.p.n, rows = {}, cols = {}, res = {};
+    G.placed.forEach(function (c) {
+      if (c < 0) return;
+      var r = (c / n) | 0, k = c % n;
+      (rows[r] = rows[r] || []).push(c); (cols[k] = cols[k] || []).push(c);
+    });
+    [rows, cols].forEach(function (m) {
+      for (var key in m) if (m[key].length > 1) m[key].forEach(function (c) { res[c] = 1; });
+    });
+    return res;
+  }
+
+  function autoCell(c) {
+    var n = G.p.n, r = (c / n) | 0, k = c % n;
+    return G.placed.some(function (pc) { return pc >= 0 && pc !== c && (((pc / n) | 0) === r || pc % n === k); });
+  }
+
+  function dropNotesOf(s) {
+    Object.keys(G.notes).forEach(function (c) {
+      var arr = G.notes[c].filter(function (x) { return x !== s; });
+      if (arr.length) G.notes[c] = arr; else delete G.notes[c];
+    });
+  }
+
+  /* historial para deshacer */
+  function snap() {
+    G.hist.push(JSON.stringify({ p: G.placed, n: G.notes, x: G.xs }));
+    if (G.hist.length > 300) G.hist.shift();
+  }
+  function undo() {
+    if (G.solved) return;
+    if (!G.hist.length) { toast('No hay nada que deshacer.'); return; }
+    var s = JSON.parse(G.hist.pop());
+    G.placed = s.p; G.notes = s.n; G.xs = s.x; G.wrong = {}; G.pulse = -1; G.confirm = false;
+    persist(); refresh();
+  }
+
+  function cellHTML(c, conf, usedR, usedK) {
+    var p = G.p, n = p.n, r = (c / n) | 0, k = c % n, rm = p.rooms[c];
+    var occ = G.placed.indexOf(c);
+    var cls = 'cell pat' + (rm % 4);
+    if (k === n - 1) cls += ' er'; else if (p.rooms[c + 1] !== rm) cls += ' wr';
+    if (r === n - 1) cls += ' eb'; else if (p.rooms[c + n] !== rm) cls += ' wb';
+    if (occ >= 0) cls += ' hastok';
+    if (G.wrong[c]) cls += ' bad';
+    if (conf[c]) cls += ' conf';
+    if (G.pulse === c) cls += ' pulse';
+    var inner = '', desc = 'Fila ' + (r + 1) + ', columna ' + (k + 1) + ', ' + p.rn[rm][1];
+    if (G.labels[c] !== undefined) inner += '<span class="rlabel">' + p.rn[G.labels[c]][1] + '</span>';
+    for (var i = 0; i < p.ob.length; i++) if (p.ob[i][0] === c) { inner += icon(p.ob[i][1]); desc += ', ' + OB[p.ob[i][1]][1]; }
+    if (occ >= 0) {
+      var ch = person(occ);
+      inner += '<span class="tok' + (occ === n - 1 ? ' vtok' : '') + '" style="--tc:' + ch.c + ';--tf:' + ch.fg + '">' + ch.i + '</span>';
+      desc += ', ' + pfull(occ);
+    } else if (G.xs[c]) {
+      inner += '<span class="xmark">×</span>'; desc += ', descartada';
+    } else if (autoCell(c)) {
+      inner += '<span class="xmark auto">×</span>'; desc += ', descartada por la fila o columna de otra persona';
+    } else if (G.notes[c] && G.notes[c].length) {
+      inner += '<span class="notes">' + G.notes[c].map(function (s) {
+        return '<i style="--tc:' + person(s).c + ';grid-area:' + (((s / 3) | 0) + 1) + '/' + ((s % 3) + 1) + '">' + person(s).i + '</i>';
+      }).join('') + '</span>';
+      desc += ', anotado: ' + G.notes[c].map(pfull).join(', ');
+    }
+    return '<button type="button" class="' + cls + '" data-c="' + c + '" style="--rc:' + rcolor(rm, G.S) + '" aria-label="' + desc + '">' + inner + '</button>';
+  }
+
+  function renderBoard() {
+    var p = G.p, n = p.n, conf = conflicts(), usedR = {}, usedK = {}, html = '';
+    G.placed.forEach(function (c, s) { if (c >= 0 && s !== G.sel) { usedR[(c / n) | 0] = 1; usedK[c % n] = 1; } });
+    for (var c = 0; c < n * n; c++) html += cellHTML(c, conf, usedR, usedK);
+    var b = document.getElementById('board');
+    b.className = 'board' + (G.mode === 'erase' ? ' erasing' : '');
+    b.innerHTML = html;
+    var placed = G.placed.filter(function (c) { return c >= 0; }).length;
+    var st = document.getElementById('status');
+    if (st) st.textContent = placed + ' de ' + n + ' colocados';
+  }
+  function renderTray() {
+    var h = '';
+    for (var s = 0; s < G.p.n; s++) {
+      var ch = person(s), cls = 'sus' + (s === G.p.n - 1 ? ' victim' : '') + (G.placed[s] >= 0 ? ' placed' : '') + (G.sel === s ? ' sel' : '');
+      h += '<button type="button" class="' + cls + '" data-s="' + s + '" aria-pressed="' + (G.sel === s) + '" style="--tc:' + ch.c + ';--tf:' + ch.fg + '">' +
+        '<span class="tk">' + ch.i + '</span><span class="sn2">' + pfull(s) + '</span></button>';
+    }
+    document.getElementById('tray').innerHTML = h;
+  }
+  function renderClues() {
+    document.getElementById('clues').innerHTML = G.p.cl.map(function (cl, i) {
+      var cls = 'clue' + (G.ticks[i] ? ' done' : '') + (G.sel >= 0 && involves(cl, G.sel) ? ' hl' : '');
+      return '<li><button type="button" class="' + cls + '" data-cl="' + i + '" aria-pressed="' + (!!G.ticks[i]) + '">' + clueText(cl) + '</button></li>';
+    }).join('');
+  }
+  function renderTools() {
+    ['note', 'x', 'erase'].forEach(function (m) {
+      var b = document.querySelector('#modes [data-act="' + m + '"]');
+      if (b) b.setAttribute('aria-pressed', G.mode === m);
+    });
+    var u = document.getElementById('undo'); if (u) u.disabled = !G.hist.length || G.solved;
+    var rs = document.getElementById('reset'); if (rs) rs.textContent = G.confirm ? '¿Borrar todo?' : 'Borrar todo';
+    var mh = document.getElementById('modehint');
+    if (mh) {
+      if (G.mode === 'x') mh.textContent = 'Descartar: toca las casillas donde no puede estar nadie para marcarlas con ×. Vuelve a tocar para quitar la marca.';
+      else if (G.mode === 'erase') mh.textContent = 'Borrar: toca cada casilla que quieras vaciar (ficha, iniciales y ×).';
+      else if (G.sel < 0) mh.textContent = 'Anotar: elige un personaje y toca casillas para apuntar su inicial en pequeño. Mantén pulsada una casilla para colocarlo de forma definitiva.';
+      else mh.textContent = pfull(G.sel) + ': toca casillas para anotar su inicial o mantén pulsada una para colocarlo.';
+    }
+  }
+  function refresh() { renderBoard(); renderTray(); renderClues(); renderTools(); }
+
+  function viewGame(L, S) {
+    var p = PZ[L][S], sc = SC[S], saved = store.wip[cid(L, S)];
+    G = {
+      L: L, S: S, p: p, placed: p.pos.map(function () { return -1; }), notes: {}, xs: {}, hist: [], sel: -1, mode: 'note', ticks: {},
+      hints: 0, wrong: {}, pulse: -1, solved: false, frozen: 0, base: 0, t0: Date.now(), labels: labelCells(p), confirm: false, longFired: false
+    };
+    if (saved && saved.pl && saved.pl.length === p.n) {
+      G.placed = saved.pl.slice(); G.notes = saved.no || {}; G.xs = saved.xs || {}; G.ticks = saved.tk || {}; G.base = saved.el || 0; G.hints = saved.h || 0;
+    }
+    var prev = S > 0 ? '<a href="#caso-' + (L + 1) + '-' + S + '" aria-label="Caso anterior">‹</a>' : '<span class="off">‹</span>';
+    var next = S < SC.length - 1 ? '<a href="#caso-' + (L + 1) + '-' + (S + 2) + '" aria-label="Caso siguiente">›</a>' : '<span class="off">›</span>';
+    $app.innerHTML =
+      '<div class="wrap"><div class="gtop"><a class="back" href="#nivel-' + (L + 1) + '">← Nivel ' + (L + 1) + ' · ' + LV[L].name + '</a>' +
+      '<div class="gnav">' + prev + '<span>Caso ' + (S + 1) + '/' + SC.length + '</span>' + next + '</div>' +
+      '<div class="timer" id="timer" role="timer" aria-label="Tiempo">' + fmt(elapsed()) + '</div></div>' +
+      '<section class="dossier"><div class="exp">Expediente ' + (L + 1) + '·' + (S + 1) + ' · ' + sc.tag + '</div><h1>' + sc.name + '</h1>' +
+      '<p class="story"><b>' + p.vn.n + '</b> ' + (p.vn.f ? 'fue hallada' : 'fue hallado') + ' sin vida a las ' + p.tm + '. ' + sc.flavor +
+      ' Nadie sabe dónde estaba cada uno, ni siquiera la víctima. En su habitación solo había otra persona: el asesino.</p></section>' +
+      '<div class="gamegrid"><section class="boardcol"><div class="board" id="board" style="--n:' + p.n + '"></div>' +
+      '<div class="tools"><div class="seg" id="modes" role="group" aria-label="Modo">' +
+      '<button type="button" data-act="note" aria-pressed="true">Anotar</button>' +
+      '<button type="button" data-act="x" aria-pressed="false">Descartar ×</button>' +
+      '<button type="button" data-act="erase" aria-pressed="false">Borrar</button></div>' +
+      '<button type="button" class="btn" id="undo" data-act="undo">↶ Deshacer</button>' +
+      '<button type="button" class="btn" data-act="check">Comprobar</button><button type="button" class="btn" data-act="hint">Pista</button>' +
+      '<button type="button" class="btn" id="reset" data-act="reset">Borrar todo</button><span class="status" id="status"></span></div>' +
+      '<p class="hint-line" id="modehint" aria-live="polite"></p></section>' +
+      '<aside class="side"><div><h2>Personas</h2><div class="tray" id="tray"></div>' +
+      '<p class="hint-line">La víctima también hay que colocarla. Al colocar a alguien, su fila y su columna se descartan solas.</p></div>' +
+      '<div><h2>Pistas</h2><ul class="clues" id="clues"></ul></div>' +
+      rulesHTML(false) + '</aside></div></div><div id="modal"></div>';
+    refresh();
+    startTimer();
+  }
+
+  function onSus(s) {
+    G.sel = G.sel === s ? -1 : s; G.confirm = false;
+    if (G.sel >= 0 && G.mode !== 'note') G.mode = 'note';
+    renderBoard(); renderTray(); renderClues(); renderTools();
+  }
+  function place(c) {
+    if (G.solved || G.sel < 0 || G.placed[G.sel] === c) return;
+    var s = G.sel, occ = G.placed.indexOf(c);
+    snap();
+    if (occ >= 0 && occ !== s) G.placed[occ] = -1;
+    G.placed[s] = c; delete G.notes[c]; delete G.xs[c]; dropNotesOf(s);
+    G.sel = -1; G.wrong = {}; G.pulse = -1; G.confirm = false;
+    persist(); refresh(); checkWin();
+  }
+  function onCell(c) {
+    if (G.solved) return;
+    var occ = G.placed.indexOf(c);
+    G.wrong = {}; G.pulse = -1; G.confirm = false;
+    if (G.mode === 'erase') {
+      if (occ < 0 && !G.notes[c] && !G.xs[c]) return;
+      snap();
+      if (occ >= 0) G.placed[occ] = -1;
+      delete G.notes[c]; delete G.xs[c];
+    } else if (G.mode === 'x') {
+      if (occ >= 0) { toast('Esa casilla ya tiene a alguien. Usa Borrar para vaciarla.'); return; }
+      if (autoCell(c)) { toast('Ya está descartada: hay alguien colocado en su fila o columna.'); return; }
+      snap();
+      if (G.xs[c]) delete G.xs[c]; else { G.xs[c] = 1; delete G.notes[c]; }
+    } else {
+      if (G.sel < 0) { toast('Elige primero un personaje.'); return; }
+      if (occ >= 0) { toast('Esa casilla ya tiene a alguien. Usa Borrar para vaciarla.'); return; }
+      if (autoCell(c)) { toast('Casilla descartada: hay alguien colocado en su fila o columna.'); return; }
+      snap();
+      var arr = G.notes[c] ? G.notes[c].slice() : [], i = arr.indexOf(G.sel);
+      if (i >= 0) arr.splice(i, 1); else arr.push(G.sel);
+      delete G.xs[c];
+      if (arr.length) G.notes[c] = arr; else delete G.notes[c];
+    }
+    persist(); refresh();
+  }
+  function checkWin() {
+    var p = G.p;
+    if (G.placed.every(function (c, s) { return c === p.pos[s]; })) win();
+  }
+  function win() {
+    G.solved = true; G.frozen = G.base + (Date.now() - G.t0) / 1000;
+    var stars = G.hints === 0 ? 3 : (G.hints <= 2 ? 2 : 1);
+    var key = cid(G.L, G.S), prev = store.done[key], rec = { t: Math.round(G.frozen), h: G.hints, s: stars };
+    if (!prev || rec.s > prev.s || (rec.s === prev.s && rec.t < prev.t)) store.done[key] = rec;
+    delete store.wip[key]; save();
+    stopTimer();
+    var p = G.p, k = p.k, ch = person(k), room = p.rn[p.rooms[p.pos[k]]];
+    var nextHref = G.S < SC.length - 1 ? '#caso-' + (G.L + 1) + '-' + (G.S + 2) : (G.L < LV.length - 1 ? '#caso-' + (G.L + 2) + '-1' : '#inicio');
+    var nextLabel = G.S < SC.length - 1 ? 'Siguiente caso' : (G.L < LV.length - 1 ? 'Primer caso del nivel ' + (G.L + 2) : 'Volver al inicio');
+    document.getElementById('modal').innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="wt"><div class="mcard"><div class="rstamp">Caso resuelto</div>' +
+      '<div class="bigtok" style="--tc:' + ch.c + ';--tf:' + ch.fg + '">' + ch.i + '</div>' +
+      '<h2 id="wt">El asesino es ' + pfull(k) + '</h2>' +
+      '<p>Estaba a solas con ' + p.vn.n + ' en ' + room[0] + ' ' + room[1].toLowerCase() + '. Todos los demás tienen coartada.</p>' +
+      '<div class="mstats"><div><b>' + fmt(G.frozen) + '</b>tiempo</div><div><b>' + G.hints + '</b>pistas usadas</div><div>' + starsHTML(stars) + '</div></div>' +
+      '<div class="mbtns"><a class="btn pri" href="' + nextHref + '" id="mfocus">' + nextLabel + '</a>' +
+      '<a class="btn" href="#nivel-' + (G.L + 1) + '">Elegir otro caso</a>' +
+      '<button type="button" class="btn" data-act="close">Revisar el tablero</button></div></div></div>';
+    var f = document.getElementById('mfocus'); if (f) f.focus();
+    renderTools();
+  }
+
+  function act(a) {
+    if (!G) return;
+    if (a === 'close') { document.getElementById('modal').innerHTML = ''; return; }
+    if (G.solved) return;
+    if (a === 'note' || a === 'x' || a === 'erase') { G.mode = a; G.confirm = false; renderBoard(); renderTools(); return; }
+    if (a === 'undo') { undo(); return; }
+    if (a === 'check') {
+      G.wrong = {}; var bad = 0;
+      G.placed.forEach(function (c, s) { if (c >= 0 && c !== G.p.pos[s]) { G.wrong[c] = 1; bad++; } });
+      renderBoard();
+      toast(bad ? (bad === 1 ? 'Hay 1 persona mal colocada.' : 'Hay ' + bad + ' personas mal colocadas.') : 'Por ahora todo lo colocado es correcto.');
+    } else if (a === 'hint') {
+      var pend = [];
+      G.placed.forEach(function (c, s) { if (c !== G.p.pos[s]) pend.push(s); });
+      if (!pend.length) return;
+      var s = pend[Math.floor(Math.random() * pend.length)], target = G.p.pos[s], other = G.placed.indexOf(target);
+      snap();
+      if (other >= 0) G.placed[other] = -1;
+      G.placed[s] = target; delete G.notes[target]; delete G.xs[target]; dropNotesOf(s);
+      G.hints++; G.wrong = {}; G.pulse = target; G.sel = -1;
+      toast('Pista: ' + pfull(s) + ' ya está en su sitio.');
+      persist(); refresh(); checkWin();
+    } else if (a === 'reset') {
+      if (!G.confirm) { G.confirm = true; renderTools(); setTimeout(function () { if (G && G.confirm) { G.confirm = false; renderTools(); } }, 3000); return; }
+      snap();
+      G.placed = G.placed.map(function () { return -1; }); G.notes = {}; G.xs = {}; G.wrong = {}; G.sel = -1; G.confirm = false;
+      persist(); refresh();
+      toast('Tablero vacío. Puedes recuperarlo con Deshacer.');
+    }
+  }
+
+  /* pulsación larga sobre una casilla = colocar al personaje elegido */
+  var press = null;
+  function clearPress() {
+    if (press) { clearTimeout(press.t); if (press.el) press.el.classList.remove('pressing'); press = null; }
+  }
+  $app.addEventListener('pointerdown', function (e) {
+    if (!G) return;
+    G.longFired = false;
+    var el = e.target.closest('[data-c]');
+    if (!el || G.solved || G.mode !== 'note' || G.sel < 0) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    clearPress();
+    var c = +el.getAttribute('data-c');
+    el.classList.add('pressing');
+    press = {
+      el: el, x: e.clientX, y: e.clientY,
+      t: setTimeout(function () { clearPress(); G.longFired = true; place(c); }, 450)
+    };
+  });
+  $app.addEventListener('pointermove', function (e) {
+    if (press && (Math.abs(e.clientX - press.x) > 10 || Math.abs(e.clientY - press.y) > 10)) clearPress();
+  });
+  document.addEventListener('pointerup', clearPress);
+  document.addEventListener('pointercancel', clearPress);
+  $app.addEventListener('contextmenu', function (e) {
+    if (!G) return;
+    var el = e.target.closest('[data-c]');
+    if (!el) return;
+    e.preventDefault();
+    if (G.longFired) return;
+    if (G.mode === 'note' && G.sel >= 0 && !G.solved) { clearPress(); G.longFired = true; place(+el.getAttribute('data-c')); }
+  });
+
+  $app.addEventListener('click', function (e) {
+    var t = e.target, el;
+    if ((el = t.closest('[data-act]'))) { act(el.getAttribute('data-act')); return; }
+    if (!G) return;
+    if ((el = t.closest('[data-c]'))) {
+      if (G.longFired) { G.longFired = false; return; }
+      onCell(+el.getAttribute('data-c')); return;
+    }
+    if ((el = t.closest('[data-s]'))) { onSus(+el.getAttribute('data-s')); return; }
+    if ((el = t.closest('[data-cl]'))) {
+      var i = +el.getAttribute('data-cl');
+      if (G.ticks[i]) delete G.ticks[i]; else G.ticks[i] = 1;
+      persist(); renderClues();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!G) return;
+    if (e.key === 'Escape' && document.querySelector('#modal .modal')) act('close');
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undo(); }
+  });
+
+  /* ---------- Rutas ---------- */
+  function route() {
+    stopTimer(); G = null;
+    var h = (location.hash || '').replace('#', ''), m;
+    if ((m = /^nivel-(\d+)$/.exec(h)) && +m[1] >= 1 && +m[1] <= LV.length) viewLevel(+m[1] - 1);
+    else if ((m = /^caso-(\d+)-(\d+)$/.exec(h)) && +m[1] >= 1 && +m[1] <= LV.length && +m[2] >= 1 && +m[2] <= SC.length) viewGame(+m[1] - 1, +m[2] - 1);
+    else viewHome();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+
+</body>
+</html>
